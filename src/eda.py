@@ -89,11 +89,11 @@
         Sample Codes:    
     
         import eda as eda    
-        eda_obj = eda.model_EDA()
+        eda_obj = eda.ModelEDA()
         
         # Sample variable Names
         target = "dpd_24mob0P_6b"
-        ID = "appl_id"
+        ID = "id"
         
         train, test = eda_obj.data_split(dataset = data.copy(), method = 'stratify', test_size = 0.25, strata = [target]) 
         
@@ -110,6 +110,13 @@
     @author: Kumar, Shubham
 """
 
+from __future__ import annotations
+
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 
 import pandas as pd
 import numpy as np
@@ -121,7 +128,7 @@ from sklearn.preprocessing import MinMaxScaler
 from sklearn.cluster import KMeans
 from sklearn.model_selection import train_test_split
 from datetime import datetime 
-from .excel_formatting import excel_formatting as ef
+from .excel_formatting import ExcelFormatter as ef
 import packaging.version
 import os
 import warnings
@@ -129,7 +136,7 @@ warnings.filterwarnings("ignore")
 
 
 
-class model_EDA:
+class ModelEDA:
     """
     Description :
     ----------
@@ -184,10 +191,10 @@ class model_EDA:
     def __init__(self):
         pass
     
-    def final_var_selection(self,var_selection_Data,variable_col_name='Variable',Var_Select_Name='Var_Select',Variable_Selection_Label='Y', fileName = "Categorical"):
+    def final_var_selection(self,var_selection_Data,variable_col_name='Variable',var_select_name='Var_Select',variable_selection_label='Y', file_name = "Categorical"):
         """Takes the input dataframe and returns the selected variables based on the flag chosen"""
-        var_list = var_selection_Data.loc[var_selection_Data[Var_Select_Name]==Variable_Selection_Label,variable_col_name].to_list()
-        pd.DataFrame(var_list,columns=["Variable"]).to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,fileName+".csv"))
+        var_list = var_selection_Data.loc[var_selection_Data[var_select_name]==variable_selection_label,variable_col_name].to_list()
+        pd.DataFrame(var_list,columns=["Variable"]).to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,file_name+".csv"))
         return var_list
 
     @classmethod
@@ -301,17 +308,17 @@ class model_EDA:
          
         
         filename1 = 'Train_' + method.lower()
-        filename1 = ef.create_version(base_filename=filename1, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename1 = ef.create_version(base_filename=filename1, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename1 += '.csv'
-        train.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename1),index=False)
+        train.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename1),index=False)
         
         filename2 = 'Test_' + method.lower()
-        filename2 = ef.create_version(base_filename=filename2, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename2 = ef.create_version(base_filename=filename2, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename2 += '.csv'
-        test.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename2),index=False)
+        test.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename2),index=False)
     
-        print("Train, test tables stored at: \n"+os.path.join(os.getcwd(),model_EDA.__save_directory))
-        print("Filenames : \n"+filename1,", ",filename2)
+        logger.info("Train, test tables stored at: \n"+os.path.join(os.getcwd(),ModelEDA.__save_directory))
+        logger.info("Filenames : \n"+filename1,", ",filename2)
                 
         
         return train,test
@@ -595,7 +602,7 @@ class model_EDA:
         Sample calling command :
         ----------
         
-        categorical, continous, var_list = eda.model_EDA.univariate_analysis(data = train.copy(),ID=ID, missing_cutoff = 10, n_levels = 20, perc_cutoff = [5,95]) 
+        categorical, continous, var_list = eda.ModelEDA.univariate_analysis(data = train.copy(),ID=ID, missing_cutoff = 10, n_levels = 20, perc_cutoff = [5,95]) 
         
 
                 
@@ -637,7 +644,7 @@ class model_EDA:
         
         date_columns = [x for x in data.columns if ('date' in str(data[x].dtypes)) or ('time' in str(data[x].dtypes))]
         if len(date_columns)>0:
-            print("The date columns:", date_columns, "have been removed before analysis")
+            logger.info("The date columns:", date_columns, "have been removed before analysis")
             data.drop(columns=date_columns,inplace=True)
         
         
@@ -695,36 +702,36 @@ class model_EDA:
         
         ef.reset_header_default()
         filename = 'Univariate'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.xlsx'
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),model_EDA.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
         
-        format_round0 = workbook.add_format(model_EDA.__round0)
-#        format_round1 = workbook.add_format(model_EDA.__round1)
-        format_round2 = workbook.add_format(model_EDA.__round2)
-#        format_round3 = workbook.add_format(model_EDA.__round3)
-        format_percsign = workbook.add_format(model_EDA.__percsign)
-#        format_percsignmultipled = workbook.add_format(model_EDA.__percsignmultipled)
-        format_cell_highlight1 = workbook.add_format(model_EDA.__cell_highlight1)
-#        format_cell_highlight2 = workbook.add_format(model_EDA.__cell_highlight2)
-#        format_cell_highlight3 = workbook.add_format(model_EDA.__cell_highlight3)
-#        format_cell_highlight4 = workbook.add_format(model_EDA.__cell_highlight4)
-#        format_cell_highlight5 = workbook.add_format(model_EDA.__cell_highlight5)
-#        format_cell_highlight6 = workbook.add_format(model_EDA.__cell_highlight6)
-        format_table_header= workbook.add_format(model_EDA.__table_header)
-#        format_table_title = workbook.add_format(model_EDA.__table_title)
-        format_cell_even = workbook.add_format(model_EDA.__cell_even)
-        format_cell_odd = workbook.add_format(model_EDA.__cell_odd)
-#        format_align_centre = workbook.add_format(model_EDA.__align_centre)
-        format_cell_anomaly_bad = workbook.add_format(model_EDA.__cell_anomaly_bad)
-        format_cell_anomaly_good = workbook.add_format(model_EDA.__cell_anomaly_good)
-#        format_border1 = workbook.add_format(model_EDA.__border1)
-#        format_border2 = workbook.add_format(model_EDA.__border2)
+        format_round0 = workbook.add_format(ModelEDA.__round0)
+#        format_round1 = workbook.add_format(ModelEDA.__round1)
+        format_round2 = workbook.add_format(ModelEDA.__round2)
+#        format_round3 = workbook.add_format(ModelEDA.__round3)
+        format_percsign = workbook.add_format(ModelEDA.__percsign)
+#        format_percsignmultipled = workbook.add_format(ModelEDA.__percsignmultipled)
+        format_cell_highlight1 = workbook.add_format(ModelEDA.__cell_highlight1)
+#        format_cell_highlight2 = workbook.add_format(ModelEDA.__cell_highlight2)
+#        format_cell_highlight3 = workbook.add_format(ModelEDA.__cell_highlight3)
+#        format_cell_highlight4 = workbook.add_format(ModelEDA.__cell_highlight4)
+#        format_cell_highlight5 = workbook.add_format(ModelEDA.__cell_highlight5)
+#        format_cell_highlight6 = workbook.add_format(ModelEDA.__cell_highlight6)
+        format_table_header= workbook.add_format(ModelEDA.__table_header)
+#        format_table_title = workbook.add_format(ModelEDA.__table_title)
+        format_cell_even = workbook.add_format(ModelEDA.__cell_even)
+        format_cell_odd = workbook.add_format(ModelEDA.__cell_odd)
+#        format_align_centre = workbook.add_format(ModelEDA.__align_centre)
+        format_cell_anomaly_bad = workbook.add_format(ModelEDA.__cell_anomaly_bad)
+        format_cell_anomaly_good = workbook.add_format(ModelEDA.__cell_anomaly_good)
+#        format_border1 = workbook.add_format(ModelEDA.__border1)
+#        format_border2 = workbook.add_format(ModelEDA.__border2)
         
         # SHEET: Continuous--------------------------------------------------------------------------
         if str(type(continous)) != "<class 'int'>":
@@ -925,7 +932,7 @@ class model_EDA:
         Sample calling command :
         ----------
         
-        train_imputed, test_imputed = eda.model_EDA.impute(df_train = train, target=target, ID=ID ,df_test = test, method = 'mean', strata = 50)
+        train_imputed, test_imputed = eda.ModelEDA.impute(df_train = train, target=target, ID=ID ,df_test = test, method = 'mean', strata = 50)
         
         '''
         train_data = df_train[df_train.columns.tolist()]
@@ -1096,46 +1103,46 @@ class model_EDA:
         
         ef.reset_header_default()
         filename = 'Train_imputed'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.csv'
-        result_train.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename),index=False)
+        result_train.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename),index=False)
     
         filename = 'Test_imputed'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.csv'
-        result_test.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename),index=False)
+        result_test.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename),index=False)
         
         
         filename = 'Imputation Summary'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.xlsx'
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),model_EDA.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
     
         # FORMATS--------------------------------------------------------------------------
     
         
-#        format_round0 = workbook.add_format(model_EDA.__round0)
-#        format_round1 = workbook.add_format(model_EDA.__round1)
-#        format_round2 = workbook.add_format(model_EDA.__round2)
-#        format_round3 = workbook.add_format(model_EDA.__round3)
-#        format_percsign = workbook.add_format(model_EDA.__percsign)
-#        format_percsignmultipled = workbook.add_format(model_EDA.__percsignmultipled)
-#        format_cell_highlight1 = workbook.add_format(model_EDA.__cell_highlight1)
-#        format_cell_highlight2 = workbook.add_format(model_EDA.__cell_highlight2)
-#        format_cell_highlight3 = workbook.add_format(model_EDA.__cell_highlight3)
-#        format_cell_highlight4 = workbook.add_format(model_EDA.__cell_highlight4)
-#        format_cell_highlight5 = workbook.add_format(model_EDA.__cell_highlight5)
-#        format_cell_highlight6 = workbook.add_format(model_EDA.__cell_highlight6)
-        format_table_header= workbook.add_format(model_EDA.__table_header)
-#        format_table_title = workbook.add_format(model_EDA.__table_title)
-        format_cell_even = workbook.add_format(model_EDA.__cell_even)
-        format_cell_odd = workbook.add_format(model_EDA.__cell_odd)
-        format_align_centre = workbook.add_format(model_EDA.__align_centre)
-#        format_cell_anomaly_bad = workbook.add_format(model_EDA.__cell_anomaly_bad)
-#        format_cell_anomaly_good = workbook.add_format(model_EDA.__cell_anomaly_good)
-#        format_border1 = workbook.add_format(model_EDA.__border1)
-#        format_border2 = workbook.add_format(model_EDA.__border2)
+#        format_round0 = workbook.add_format(ModelEDA.__round0)
+#        format_round1 = workbook.add_format(ModelEDA.__round1)
+#        format_round2 = workbook.add_format(ModelEDA.__round2)
+#        format_round3 = workbook.add_format(ModelEDA.__round3)
+#        format_percsign = workbook.add_format(ModelEDA.__percsign)
+#        format_percsignmultipled = workbook.add_format(ModelEDA.__percsignmultipled)
+#        format_cell_highlight1 = workbook.add_format(ModelEDA.__cell_highlight1)
+#        format_cell_highlight2 = workbook.add_format(ModelEDA.__cell_highlight2)
+#        format_cell_highlight3 = workbook.add_format(ModelEDA.__cell_highlight3)
+#        format_cell_highlight4 = workbook.add_format(ModelEDA.__cell_highlight4)
+#        format_cell_highlight5 = workbook.add_format(ModelEDA.__cell_highlight5)
+#        format_cell_highlight6 = workbook.add_format(ModelEDA.__cell_highlight6)
+        format_table_header= workbook.add_format(ModelEDA.__table_header)
+#        format_table_title = workbook.add_format(ModelEDA.__table_title)
+        format_cell_even = workbook.add_format(ModelEDA.__cell_even)
+        format_cell_odd = workbook.add_format(ModelEDA.__cell_odd)
+        format_align_centre = workbook.add_format(ModelEDA.__align_centre)
+#        format_cell_anomaly_bad = workbook.add_format(ModelEDA.__cell_anomaly_bad)
+#        format_cell_anomaly_good = workbook.add_format(ModelEDA.__cell_anomaly_good)
+#        format_border1 = workbook.add_format(ModelEDA.__border1)
+#        format_border2 = workbook.add_format(ModelEDA.__border2)
         
 
         
@@ -1416,7 +1423,7 @@ class model_EDA:
         Sample calling command :
         ----------
              
-        train_o, test_o, train_ex, test_ex = eda.model_EDA.outlier_treatment(train_data = train_imputed,test_data = test_imputed, method = 'cap_floor', strata = [0.05,0.95])
+        train_o, test_o, train_ex, test_ex = eda.ModelEDA.outlier_treatment(train_data = train_imputed,test_data = test_imputed, method = 'cap_floor', strata = [0.05,0.95])
         ---------- 
         train_o : Outlier treated Training dataframe 
         
@@ -1440,34 +1447,34 @@ class model_EDA:
         if method == 'CAP_FLOOR':
             train_o,test_o,train_ex,test_ex =  self.__capping_flooring(train_data, test_data,strata[1],strata[0])
             filename = 'Outlier_summary'
-            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
             filename += '.xlsx'
             
-            writer = pd.ExcelWriter(os.path.join(os.getcwd(),model_EDA.__save_directory,filename), engine='xlsxwriter')
+            writer = pd.ExcelWriter(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename), engine='xlsxwriter')
             workbook  = writer.book
         
             # FORMATS--------------------------------------------------------------------------
-#            format_round0 = workbook.add_format(model_EDA.__round0)
-#            format_round1 = workbook.add_format(model_EDA.__round1)
-#            format_round2 = workbook.add_format(model_EDA.__round2)
-#            format_round3 = workbook.add_format(model_EDA.__round3)
-#            format_percsign = workbook.add_format(model_EDA.__percsign)
-#            format_percsignmultipled = workbook.add_format(model_EDA.__percsignmultipled)
-            format_cell_highlight1 = workbook.add_format(model_EDA.__cell_highlight1)
-#            format_cell_highlight2 = workbook.add_format(model_EDA.__cell_highlight2)
-#            format_cell_highlight3 = workbook.add_format(model_EDA.__cell_highlight3)
-#            format_cell_highlight4 = workbook.add_format(model_EDA.__cell_highlight4)
-#            format_cell_highlight5 = workbook.add_format(model_EDA.__cell_highlight5)
-#            format_cell_highlight6 = workbook.add_format(model_EDA.__cell_highlight6)
-            format_table_header= workbook.add_format(model_EDA.__table_header)
-#            format_table_title = workbook.add_format(model_EDA.__table_title)
-            format_cell_even = workbook.add_format(model_EDA.__cell_even)
-            format_cell_odd = workbook.add_format(model_EDA.__cell_odd)
-#            format_align_centre = workbook.add_format(model_EDA.__align_centre)
-#            format_cell_anomaly_bad = workbook.add_format(model_EDA.__cell_anomaly_bad)
-#            format_cell_anomaly_good = workbook.add_format(model_EDA.__cell_anomaly_good)
-#            format_border1 = workbook.add_format(model_EDA.__border1)
-#            format_border2 = workbook.add_format(model_EDA.__border2)
+#            format_round0 = workbook.add_format(ModelEDA.__round0)
+#            format_round1 = workbook.add_format(ModelEDA.__round1)
+#            format_round2 = workbook.add_format(ModelEDA.__round2)
+#            format_round3 = workbook.add_format(ModelEDA.__round3)
+#            format_percsign = workbook.add_format(ModelEDA.__percsign)
+#            format_percsignmultipled = workbook.add_format(ModelEDA.__percsignmultipled)
+            format_cell_highlight1 = workbook.add_format(ModelEDA.__cell_highlight1)
+#            format_cell_highlight2 = workbook.add_format(ModelEDA.__cell_highlight2)
+#            format_cell_highlight3 = workbook.add_format(ModelEDA.__cell_highlight3)
+#            format_cell_highlight4 = workbook.add_format(ModelEDA.__cell_highlight4)
+#            format_cell_highlight5 = workbook.add_format(ModelEDA.__cell_highlight5)
+#            format_cell_highlight6 = workbook.add_format(ModelEDA.__cell_highlight6)
+            format_table_header= workbook.add_format(ModelEDA.__table_header)
+#            format_table_title = workbook.add_format(ModelEDA.__table_title)
+            format_cell_even = workbook.add_format(ModelEDA.__cell_even)
+            format_cell_odd = workbook.add_format(ModelEDA.__cell_odd)
+#            format_align_centre = workbook.add_format(ModelEDA.__align_centre)
+#            format_cell_anomaly_bad = workbook.add_format(ModelEDA.__cell_anomaly_bad)
+#            format_cell_anomaly_good = workbook.add_format(ModelEDA.__cell_anomaly_good)
+#            format_border1 = workbook.add_format(ModelEDA.__border1)
+#            format_border2 = workbook.add_format(ModelEDA.__border2)
                 
             
             if len(train_ex)>0:      
@@ -1551,14 +1558,14 @@ class model_EDA:
     
         ef.reset_header_default()
         filename = 'Train_outlier_treated'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.csv'
-        train_o.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename),index=False)
+        train_o.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename),index=False)
         
         filename = 'Test_outlier_treated'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.csv'
-        test_o.to_csv(os.path.join(os.getcwd(),model_EDA.__save_directory,filename),index=False)
+        test_o.to_csv(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename),index=False)
         
             
             
@@ -1585,7 +1592,7 @@ class model_EDA:
         data=data.astype({target_id: 'int32'})
         result = pd.DataFrame()
         for var in varList:
-            print(var)
+            logger.debug("%s", var)
             try:
                 if type0.upper() == "CON".upper():
                     data.replace( np.nan,-999999,inplace=True) 
@@ -1644,7 +1651,7 @@ class model_EDA:
                 result = result.append(res)
 
             except Exception as e:
-                print(e, var)
+                logger.debug("%s", e, var)
         result.rename(columns = {'0_x':'Goods','1_x':'Bads','1_y':'Badrate'}, inplace = True)
         result['count'] = result['Goods']+result['Bads']
         #result.to_excel(resfile)
@@ -1677,7 +1684,7 @@ class model_EDA:
         
         date_columns = [x for x in data.columns if ('date' in str(data[x].dtypes)) or ('time' in str(data[x].dtypes))]
         if len(date_columns)>0:
-            print("The date columns:", date_columns, "have been removed before analysis")
+            logger.info("The date columns:", date_columns, "have been removed before analysis")
             data.drop(columns=date_columns,inplace=True)
         
         
@@ -1721,10 +1728,10 @@ class model_EDA:
               
         
         filename = 'Bivariate'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),model_EDA.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         
@@ -1732,27 +1739,27 @@ class model_EDA:
         
         
         
-#        format_round0 = workbook.add_format(model_EDA.__round0)
-#        format_round1 = workbook.add_format(model_EDA.__round1)
-        format_round2 = workbook.add_format(model_EDA.__round2)
-#        format_round3 = workbook.add_format(model_EDA.__round3)
-        format_percsign = workbook.add_format(model_EDA.__percsign)
-#        format_percsignmultipled = workbook.add_format(model_EDA.__percsignmultipled)
-        format_cell_highlight1 = workbook.add_format(model_EDA.__cell_highlight1)
-#        format_cell_highlight2 = workbook.add_format(model_EDA.__cell_highlight2)
-#        format_cell_highlight3 = workbook.add_format(model_EDA.__cell_highlight3)
-#        format_cell_highlight4 = workbook.add_format(model_EDA.__cell_highlight4)
-#        format_cell_highlight5 = workbook.add_format(model_EDA.__cell_highlight5)
-#        format_cell_highlight6 = workbook.add_format(model_EDA.__cell_highlight6)
-        format_table_header= workbook.add_format(model_EDA.__table_header)
-#        format_table_title = workbook.add_format(model_EDA.__table_title)
-        format_cell_even = workbook.add_format(model_EDA.__cell_even)
-        format_cell_odd = workbook.add_format(model_EDA.__cell_odd)
-#        format_align_centre = workbook.add_format(model_EDA.__align_centre)
-#        format_cell_anomaly_bad = workbook.add_format(model_EDA.__cell_anomaly_bad)
-#        format_cell_anomaly_good = workbook.add_format(model_EDA.__cell_anomaly_good)
-#        format_border1 = workbook.add_format(model_EDA.__border1)
-#        format_border2 = workbook.add_format(model_EDA.__border2)
+#        format_round0 = workbook.add_format(ModelEDA.__round0)
+#        format_round1 = workbook.add_format(ModelEDA.__round1)
+        format_round2 = workbook.add_format(ModelEDA.__round2)
+#        format_round3 = workbook.add_format(ModelEDA.__round3)
+        format_percsign = workbook.add_format(ModelEDA.__percsign)
+#        format_percsignmultipled = workbook.add_format(ModelEDA.__percsignmultipled)
+        format_cell_highlight1 = workbook.add_format(ModelEDA.__cell_highlight1)
+#        format_cell_highlight2 = workbook.add_format(ModelEDA.__cell_highlight2)
+#        format_cell_highlight3 = workbook.add_format(ModelEDA.__cell_highlight3)
+#        format_cell_highlight4 = workbook.add_format(ModelEDA.__cell_highlight4)
+#        format_cell_highlight5 = workbook.add_format(ModelEDA.__cell_highlight5)
+#        format_cell_highlight6 = workbook.add_format(ModelEDA.__cell_highlight6)
+        format_table_header= workbook.add_format(ModelEDA.__table_header)
+#        format_table_title = workbook.add_format(ModelEDA.__table_title)
+        format_cell_even = workbook.add_format(ModelEDA.__cell_even)
+        format_cell_odd = workbook.add_format(ModelEDA.__cell_odd)
+#        format_align_centre = workbook.add_format(ModelEDA.__align_centre)
+#        format_cell_anomaly_bad = workbook.add_format(ModelEDA.__cell_anomaly_bad)
+#        format_cell_anomaly_good = workbook.add_format(ModelEDA.__cell_anomaly_good)
+#        format_border1 = workbook.add_format(ModelEDA.__border1)
+#        format_border2 = workbook.add_format(ModelEDA.__border2)
 
         
         # SHEET: Continuous--------------------------------------------------------------------------
@@ -1873,10 +1880,10 @@ class model_EDA:
         
 
         filename = 'Correlation_Table'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_EDA.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelEDA.__save_directory))
         filename += '.xlsx'
         
-        corr_result.to_excel(os.path.join(os.getcwd(),model_EDA.__save_directory,filename))
+        corr_result.to_excel(os.path.join(os.getcwd(),ModelEDA.__save_directory,filename))
         
         return corr_result
 

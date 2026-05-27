@@ -24,7 +24,7 @@ Please ensure that the above files are also present in the working directory and
     # Sample code to perform transformation on continuous variables
     # selected_num_cols: The following functionality is for only numerical variables.Please put the names of the continuous variables in place of 'selected_num_cols'
 
-    trans = ft.Variable_Transformation(train[selected_num_cols], test[selected_num_cols])
+    trans = ft.VariableTransformation(train[selected_num_cols], test[selected_num_cols])
     test_trans = trans.variable_transformation()
 
 <b>Description</b>
@@ -34,13 +34,13 @@ From simple transformations like Logarithmic, One Hot Encoding, Percentile Binni
 
 The following functionalities are available.
 
-    1. Variable_Transformation
+    1. VariableTransformation
     2. Encoding
-    3. Binning_Perc
-    4. WoE_Binning_Automated
+    3. PercentileBinning
+    4. WoEBinningAutomated
     5. WoE_Binning_Optimized
-    6. WoE_Transformation
-    7. WoE_Transformation_Manual
+    6. WoETransformation
+    7. WoETransformationManual
     
 ###<b>Variable Transformation</b>
 The independent variables are transfomed into their square or log or a different function of the variable before passing them to the model. This is done to change the shape of the distribution or relationship with the Target variable
@@ -61,7 +61,7 @@ For this the following functionality is provided to transform continuous variabl
     import Feature_Transformation as ft
     
     # selected_num_cols: The following functionality is for only numerical variables. Please put the names of the continuous variables in place of 'selected_num_cols'
-    trans = ft.Variable_Transformation(train[selected_num_cols], test[selected_num_cols], transform_var="Standard Scaler")
+    trans = ft.VariableTransformation(train[selected_num_cols], test[selected_num_cols], transform_var="Standard Scaler")
     trans.variable_transformation()
 
 
@@ -88,7 +88,7 @@ For this the following functionality is provided for Percentile Binning of conti
     Sample Codes:
 
     import Feature_Transformation as ft
-    bin = ft.Binning_Perc()
+    bin = ft.PercentileBinning()
 
     # selected_num_cols: The following functionality is for only numerical variables. Please put the names of the continuous variables in place of 'selected_num_cols'
     bin.fit(train[selected_num_cols])
@@ -104,7 +104,7 @@ For this the following functionality is provided for WoE bucketing/binning of co
     import Feature_Transformation as ft
 
     # For Numerical Variables
-    woe = ft.WoE_Binning_Automated(v_type='c')
+    woe = ft.WoEBinningAutomated(v_type='c')
     
     # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
     woe.woe_bins(train_f[selected_num_cols+[target]], target=target)
@@ -117,7 +117,7 @@ For this the following functionality is provided for WoE bucketing/binning of co
     Sample Codes:
 
     import Feature_Transformation as ft        
-    woe = ft.WoE_Binning_Optimization(v_type='c')
+    woe = ft.WoEBinningOptimization(v_type='c')
     
     # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
     woe.woe_bins_optimized(train_f[selected_num_cols+[target]], target=target)
@@ -130,7 +130,7 @@ For this the following functionality is provided for WoE bucketing/binning of co
     Sample Codes:
 
     import Feature_Transformation as ft
-    woe = ft.WoE_Binning_Automated(v_type='c')
+    woe = ft.WoEBinningAutomated(v_type='c')
     
     # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
     binned_df, mon_binned_df = woe.woe_bins(train_f[selected_num_cols+[target]], target=target, monotonic=True)
@@ -145,7 +145,7 @@ To use Optimized bins, pass transformation_type="Optimize".
     Sample Codes:
 
     import Feature_Transformation as ft
-    woe = ft.WoE_Transformation(transformation_type='Automated',v_type="c")
+    woe = ft.WoETransformation(transformation_type='Automated',v_type="c")
     
     # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
     woe_transform_test_num = woe.woe_transformation(train_o[selected_num_cols+[target]], test_o[selected_num_cols+[target]], monotonic=True, target=target)
@@ -163,7 +163,7 @@ Functionality to transform the independent variables into woe by using User Manu
     woe_data = pd.read_excel("WOE_Manual_Binning.xlsx")
     
     # The variables in the test data whould match with the varibales in the woe_data
-    woe_manual_transformed = ft.WoE_Transformation_Manual().woe_data(target,test_data,woedata=woe_data)
+    woe_manual_transformed = ft.WoETransformationManual().woe_data(target,test_data,woedata=woe_data)
 
 <b>Please refer each class and corresponding methods to understand their functionality</b>
     
@@ -173,6 +173,10 @@ Created on Fri Jun  12 15:40:27 2020
 
 @author: Kumar, Shubham
 """
+
+from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 import pandas as pd
 #from openpyxl import load_workbook
@@ -189,10 +193,10 @@ import os
 cwd = os.getcwd()
 #cwd = r"C:\Users\sangaraju.madhuri\Desktop\ML Asset Library\python modules\Feature Transformation"
 from sklearn.model_selection import cross_val_score
-from .excel_formatting import excel_formatting as ef
+from .excel_formatting import ExcelFormatter as ef
 
 
-class Variable_Transformation:
+class VariableTransformation:
     """
     Basic Functionality to transform continuous variables. The following options are avialable.
     ["Standard Scaler","MinMax Scaler","Square Root","Square",'Log','Inverse','Inverse Square Root','Rank']
@@ -202,7 +206,7 @@ class Variable_Transformation:
         import Feature_Transformation as ft
         
         # selected_num_cols: The following functionality is for only numerical variables. Please put the names of the continuous variables in place of 'selected_num_cols'
-        trans = ft.Variable_Transformation(train[selected_num_cols], test[selected_num_cols], transform_var="Standard Scaler")
+        trans = ft.VariableTransformation(train[selected_num_cols], test[selected_num_cols], transform_var="Standard Scaler")
         trans.variable_transformation()
     """
     
@@ -264,7 +268,7 @@ class Variable_Transformation:
             except:
                 rem_cols.append(col)
         if len(rem_cols)>0:
-            print("The following variables are not continious in train data. Ignoring these variables for further calculations\n\n",rem_cols)
+            logger.warning("The following variables are not continious in train data. Ignoring these variables for further calculations\n\n",rem_cols)
         self.train = self.train[list(set(self.train.columns)-set(rem_cols))]
         impute_cols = []
         for col in self.train.columns:
@@ -275,7 +279,7 @@ class Variable_Transformation:
 #                print(col)
                 self.train.loc[self.train[col].isna(),col]=self.train[col].mean()
         if len(impute_cols)>0:
-            print("The following continuous variables have null or inf values in train data. Imputed with mean of the respective variables\n\n",impute_cols)
+            logger.warning("The following continuous variables have null or inf values in train data. Imputed with mean of the respective variables\n\n",impute_cols)
 
         rem_cols = []
         for col in self.test.columns:
@@ -284,7 +288,7 @@ class Variable_Transformation:
             except:
                 rem_cols.append(col)
         if len(rem_cols)>0:
-            print("The following variables are not continious in test data. Ignoring these variables for further calculations\n\n",rem_cols)
+            logger.warning("The following variables are not continious in test data. Ignoring these variables for further calculations\n\n",rem_cols)
         self.test = self.test[list(set(self.test.columns)-set(rem_cols))]
         impute_cols = []
         for col in self.test.columns:
@@ -295,7 +299,7 @@ class Variable_Transformation:
 #                print(col)
                 self.test.loc[self.test[col].isna(),col]=self.test[col].mean()
         if len(impute_cols)>0:
-            print("The following continuous variables have null or inf values in test data. Imputed with mean of the respective variables\n\n",impute_cols)
+            logger.warning("The following continuous variables have null or inf values in test data. Imputed with mean of the respective variables\n\n",impute_cols)
 
 
         self.transform_var = transform_var
@@ -340,7 +344,7 @@ class Variable_Transformation:
             write_df = self.test.copy()
 
             for key in self.transform_var.keys():
-                print(key,self.transform_var[key])
+                logger.info("%s: %s", key, self.transform_var[key])
                 if self.transform_var[key] == "Standard Scaler":
                     tmp_df = self.standard_scaling(self.train[[key]],self.test[[key]])
 
@@ -356,11 +360,11 @@ class Variable_Transformation:
 #        write_df = write_df.round(2)
         if self.save==True:
             filename = 'VariableTransformation'
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".csv"
             
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
-            write_df.to_csv(os.path.join(cwd,Variable_Transformation.save_directory,filename),index=False)
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
+            write_df.to_csv(os.path.join(cwd,VariableTransformation.save_directory,filename),index=False)
             
         return write_df
 
@@ -500,7 +504,7 @@ class Encoding:
 #                print(col)
                 self.data.loc[self.data[col].isna(),col]=self.data[col].mode()
         if len(impute_cols)>0:
-            print("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
+            logger.warning("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
 
         self.enc = OneHotEncoder(handle_unknown="ignore")
 #        X = pd.DataFrame([['Male', 1], ['Female', 3], ['Female', 2]], columns = ['gender', 'group'])
@@ -541,7 +545,7 @@ class Encoding:
 #                print(col)
                 self.data.loc[self.data[col].isna(),col]=self.data[col].mode()
         if len(impute_cols)>0:
-            print("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
+            logger.warning("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
 
 
         self.data = self.data.astype(str)            
@@ -551,11 +555,11 @@ class Encoding:
         data_encoded = self.data.merge(data_encoded, left_index=True, right_index=True)
         if self.save==True:
             filename = 'OneHotEncoded_Data'
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".csv"
             
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
-            data_encoded.to_csv(os.path.join(cwd,Variable_Transformation.save_directory,filename),index=False)
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
+            data_encoded.to_csv(os.path.join(cwd,VariableTransformation.save_directory,filename),index=False)
             
         
 
@@ -594,7 +598,7 @@ class Encoding:
 #                print(col)
                 df.loc[df[col].isna(),col]=df[col].mode()
         if len(impute_cols)>0:
-            print("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
+            logger.warning("The following continuous variables have null or inf values. Imputed with mode of the respective variables\n\n",impute_cols)
 
         if self.data is None:
             raise Exception("Please fit the train data first")
@@ -617,24 +621,24 @@ class Encoding:
 
         if self.save==True:
             filename = 'OneHotEncoded_Data'
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".csv"
             
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
-            data_encoded.to_csv(os.path.join(cwd,Variable_Transformation.save_directory,filename),index=False)
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
+            data_encoded.to_csv(os.path.join(cwd,VariableTransformation.save_directory,filename),index=False)
                
 
         return data_encoded
 
 
-class Binning_Perc:
+class PercentileBinning:
     """
     Basic functionality for Percentile Binning of continuous variables
     
         Sample Codes:
     
         import Feature_Transformation as ft
-        bin = ft.Binning_Perc()
+        bin = ft.PercentileBinning()
         
         # selected_num_cols: The following functionality is for only numerical variables. Please put the names of the continuous variables in place of 'selected_num_cols'
         bin.fit(train[selected_num_cols])
@@ -705,7 +709,7 @@ class Binning_Perc:
         try:
             self.data = self.data.astype(float)
         except Exception as e:
-            print(e)
+            logger.error("Error: %s", e)
             
         if cols==None:
             self.cols = self.data.columns
@@ -746,18 +750,18 @@ class Binning_Perc:
         
         if self.save==True:
             filename = self.out_file
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".xlsx"
             
             
-            writer = pd.ExcelWriter(os.path.join(cwd,Variable_Transformation.save_directory,filename), engine = 'xlsxwriter')
+            writer = pd.ExcelWriter(os.path.join(cwd,VariableTransformation.save_directory,filename), engine = 'xlsxwriter')
             workbook  = writer.book
         
             # FORMATS--------------------------------------------------------------------------
-            format_table_header = workbook.add_format(Variable_Transformation.table_header)
-            format_cell_odd = workbook.add_format(Variable_Transformation.cell_odd)
+            format_table_header = workbook.add_format(VariableTransformation.table_header)
+            format_cell_odd = workbook.add_format(VariableTransformation.cell_odd)
             
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
             self.data.to_excel(writer, sheet_name='Binned Data',index=False)
             bins_df.reset_index().to_excel(writer, sheet_name='Bins List',index=False,startrow=4,startcol=1) 
             worksheet = writer.sheets['Bins List']
@@ -825,7 +829,7 @@ class Binning_Perc:
                 if col not in bins_df['column_name'].to_list():
                     missing_cols.append(col)
             if len(missing_cols)>0:
-                print(missing_cols)
+                logger.debug("Missing cols: %s", missing_cols)
                 raise Exception("The list of bins for the above variables are missing in the manual bins data frame")    
     #        print(bins_df)
             df = df.apply(lambda x: pd.cut(x, bins=bins_df.loc[x.name,'bin_values'], include_lowest=True, labels=False, duplicates="drop"))
@@ -842,7 +846,7 @@ class Binning_Perc:
                     if col not in bins_df['column_name'].to_list():
                         missing_cols.append(col)
                 if len(missing_cols)>0:
-                    print(missing_cols)
+                    logger.debug("Missing cols: %s", missing_cols)
                     raise Exception("The above variables are missing in the train data")
 
                 bins_df.set_index("column_name",inplace=True)
@@ -855,18 +859,18 @@ class Binning_Perc:
 #        df = df.round(2)
         if self.save==True:
             filename = self.out_file
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".xlsx"
             
             
-            writer = pd.ExcelWriter(os.path.join(cwd,Variable_Transformation.save_directory,filename), engine = 'xlsxwriter')
+            writer = pd.ExcelWriter(os.path.join(cwd,VariableTransformation.save_directory,filename), engine = 'xlsxwriter')
             workbook  = writer.book
         
             # FORMATS--------------------------------------------------------------------------
-            format_table_header = workbook.add_format(Variable_Transformation.table_header)
-            format_cell_odd = workbook.add_format(Variable_Transformation.cell_odd)
+            format_table_header = workbook.add_format(VariableTransformation.table_header)
+            format_cell_odd = workbook.add_format(VariableTransformation.cell_odd)
             
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
             df.to_excel(writer, sheet_name='Binned Data',index=False)
             bins_df.reset_index().to_excel(writer, sheet_name='Bins List',index=False,startrow=4,startcol=1) 
             worksheet = writer.sheets['Bins List']
@@ -903,7 +907,7 @@ class Binning_Perc:
         return df
 
 
-class WoE_Binning_Automated:
+class WoEBinningAutomated:
     """
     Description
     -----------
@@ -912,7 +916,7 @@ class WoE_Binning_Automated:
         Sample Codes:
     
         import Feature_Transformation as ft
-        woe = ft.WoE_Binning_Automated(v_type='c')
+        woe = ft.WoEBinningAutomated(v_type='c')
         
         # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
         binned_df, mon_binned_df = woe.woe_bins(train_f[selected_num_cols+[target]], target=target, monotonic=True)
@@ -991,12 +995,12 @@ class WoE_Binning_Automated:
         mon_bins = [""]*len(list(df[cols].columns))
         all_bins = [""]*len(list(df[cols].columns))
         filename = self.out_file
-        filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
         filename += ".xlsx"
             
             
             
-        with pd.ExcelWriter(os.path.join(cwd,Variable_Transformation.save_directory,filename), engine = 'xlsxwriter') as writer:
+        with pd.ExcelWriter(os.path.join(cwd,VariableTransformation.save_directory,filename), engine = 'xlsxwriter') as writer:
             for i,col in enumerate(list(df[cols].columns)):
                 if str(df[col].dtypes)=="object":
                     df[col]=df[col].astype(str)
@@ -1028,13 +1032,13 @@ class WoE_Binning_Automated:
                             hypothesis = 0
 
                     if self.v_type=="d":
-                        print(col, "  : Discrete variable. No Monotonic behaviour. Returning same bins")
+                        logger.info("%s: Discrete variable - no monotonic behaviour, returning same bins", col)
                     
                     woe = self.force_monotonic(x=df[col].name, hypothesis=hypothesis)
                     mon_bins[i] = woe.out_bins
                     mon_bins[i]["Variable"]=col
             all_bins_df = pd.concat(all_bins, sort=False)
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
             round_cols = ['Min', 'Max', 'Count', 'Bads', 'Goods','Population_Perc', 'Bads_Perc', 'Goods_Perc', 'WOE', 'IV', 'Bad_Rate','bins']
 #            all_bins_df[round_cols] = all_bins_df[round_cols].round(2)
             all_bins_df.drop("bins",axis=1,inplace=True)
@@ -1044,13 +1048,13 @@ class WoE_Binning_Automated:
             # FORMATS--------------------------------------------------------------------------
             
             
-            format_highlight1 = workbook.add_format(Variable_Transformation.cell_highlight1) 
-            format_border2 = workbook.add_format(Variable_Transformation.border2) 
-            #format_align_centre = workbook.add_format(Variable_Transformation.align_centre)
-            format_table_header = workbook.add_format(Variable_Transformation.table_header)       
-            format_cell_odd = workbook.add_format(Variable_Transformation.cell_odd)
-            format_cell_even = workbook.add_format(Variable_Transformation.cell_even)
-            format_percsignmultipled = workbook.add_format(Variable_Transformation.percsignmultipled)
+            format_highlight1 = workbook.add_format(VariableTransformation.cell_highlight1) 
+            format_border2 = workbook.add_format(VariableTransformation.border2) 
+            #format_align_centre = workbook.add_format(VariableTransformation.align_centre)
+            format_table_header = workbook.add_format(VariableTransformation.table_header)       
+            format_cell_odd = workbook.add_format(VariableTransformation.cell_odd)
+            format_cell_even = workbook.add_format(VariableTransformation.cell_even)
+            format_percsignmultipled = workbook.add_format(VariableTransformation.percsignmultipled)
             
             # SHEET: WOE_Binning--------------------------------------------------------------------------
             all_bins_df.rename(columns={'Population_Perc':'Population %',
@@ -1110,7 +1114,7 @@ class WoE_Binning_Automated:
             mon_bins_df = pd.DataFrame()
             if monotonic==True:
                 mon_bins_df = pd.concat(mon_bins, sort=False)
-#                print("Saving the out put file in: \n",cwd)
+#                logger.info("Saving the out put file in: \n",cwd)
                 
 #                mon_bins_df[round_cols] = mon_bins_df[round_cols].round(2)
                 mon_bins_df.drop("bins",axis=1,inplace=True)
@@ -1242,7 +1246,7 @@ class WoE_Binning_Automated:
         self.out_bins = out_bins[["Variable", 'Labels', "Min", "Max", "Count", "Bads", "Goods", "Population_Perc", "Bads_Perc", "Goods_Perc", "WOE", "IV", "Bad_Rate","bins"]]
 
 #        with pd.ExcelWriter(os.path.join(cwd, self.out_file+".xlsx"), engine = 'openpyxl') as writer:
-#            print("Saving the out put file in: \n",cwd)
+#            logger.info("Saving the out put file in: \n",cwd)
 #            out_bins.to_excel(writer, sheet_name='WOE_Binning',index=False)        
         
         return self
@@ -1381,7 +1385,7 @@ class WoE_Binning_Automated:
                 spec_values[i] = label1 + '_' + label2
             bin2 = self.bins[self.bins['labels'] == label2]['bins'].iloc[0]
             spec_values[bin2] = label1 + '_' + label2
-        new_woe = WoE_Binning_Automated(self.__qnt_num, self._min_block_size, spec_values, self.v_type, c_bins['bins'], self.t_type)
+        new_woe = WoEBinningAutomated(self.__qnt_num, self._min_block_size, spec_values, self.v_type, c_bins['bins'], self.t_type)
 
         return new_woe.fit(self.df['X'], self.df['Y'])
 
@@ -1419,14 +1423,14 @@ class WoE_Binning_Automated:
         return new_woe
 
     
-class WoE_Binning_Optimization:
+class WoEBinningOptimization:
     """
     Basic functionality for WoE bucketing of continuous and discrete variables. The WOE buckets are optmized i.e., chosen using the DecisionTree splits between independent variable and target variable.
 
         Sample Codes:
     
         import Feature_Transformation as ft        
-        woe = ft.WoE_Binning_Optimization(v_type='c')
+        woe = ft.WoEBinningOptimization(v_type='c')
         
         # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
         woe.woe_bins_optimized(train_f[selected_num_cols+[target]], target=target)
@@ -1508,10 +1512,10 @@ class WoE_Binning_Optimization:
         all_bins = [""]*len(list(df[cols].columns))
         mon_bins = [""]*len(list(df[cols].columns))
         filename = self.out_file
-        filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
         filename += ".xlsx"
         
-        with pd.ExcelWriter(os.path.join(cwd,Variable_Transformation.save_directory,filename), engine = 'xlsxwriter') as writer:
+        with pd.ExcelWriter(os.path.join(cwd,VariableTransformation.save_directory,filename), engine = 'xlsxwriter') as writer:
             for i,col in enumerate(list(df[cols].columns)):
                 if str(df[col].dtypes)=="object":
                     df[col]=df[col].astype(str)
@@ -1523,7 +1527,7 @@ class WoE_Binning_Optimization:
                     self.v_type = self.v_type[col]
     
     #            print(df[col])
-                woe = WoE_Binning_Automated(self.__qnt_num, self._min_block_size, self.spec_values, self.v_type, None, self.t_type)
+                woe = WoEBinningAutomated(self.__qnt_num, self._min_block_size, self.spec_values, self.v_type, None, self.t_type)
                 woe.fit(df[col], df[target])
     #            print("print---------------------", woe.df)
     
@@ -1535,7 +1539,7 @@ class WoE_Binning_Optimization:
                 if monotonic==True:
     #                print("Monotonic----------")
                     if self.v_type=="d":
-                        print(col,"  : Discrete Variable. No Monotonic. Returning same bins")
+                        logger.info("%s: Discrete variable - no monotonic behaviour, returning same bins", col)
                     hypothesis = 0
                     if self.v_type=="c":
                         bins_fit = self.new_woe.out_bins[~self.new_woe.out_bins.Labels.str.contains("d_")]
@@ -1558,20 +1562,20 @@ class WoE_Binning_Optimization:
             round_cols = ['Min', 'Max', 'Count', 'Bads', 'Goods','Population_Perc', 'Bads_Perc', 'Goods_Perc', 'WOE', 'IV', 'Bad_Rate','bins']
 #            all_bins_df[round_cols] = all_bins_df[round_cols].round(2)
             all_bins_df.drop("bins",axis=1,inplace=True)
-            print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
+            logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
 #            all_bins_df.to_excel(writer, sheet_name='WOE_Binning_Optimized',index=False)
             
             workbook  = writer.book
             # FORMATS--------------------------------------------------------------------------
             
             
-            format_highlight1 = workbook.add_format(Variable_Transformation.cell_highlight1) 
-            format_border2 = workbook.add_format(Variable_Transformation.border2) 
-            #format_align_centre = workbook.add_format(Variable_Transformation.align_centre)
-            format_table_header = workbook.add_format(Variable_Transformation.table_header)       
-            format_cell_odd = workbook.add_format(Variable_Transformation.cell_odd)
-            format_cell_even = workbook.add_format(Variable_Transformation.cell_even)
-            format_percsignmultipled = workbook.add_format(Variable_Transformation.percsignmultipled)
+            format_highlight1 = workbook.add_format(VariableTransformation.cell_highlight1) 
+            format_border2 = workbook.add_format(VariableTransformation.border2) 
+            #format_align_centre = workbook.add_format(VariableTransformation.align_centre)
+            format_table_header = workbook.add_format(VariableTransformation.table_header)       
+            format_cell_odd = workbook.add_format(VariableTransformation.cell_odd)
+            format_cell_even = workbook.add_format(VariableTransformation.cell_even)
+            format_percsignmultipled = workbook.add_format(VariableTransformation.percsignmultipled)
             
             # SHEET: WOE_Binning--------------------------------------------------------------------------
             all_bins_df.rename(columns={'Population_Perc':'Population %',
@@ -1747,11 +1751,11 @@ class WoE_Binning_Optimization:
         final_tree.fit(x_train, y_train)
         opt_bins = final_tree.tree_.threshold[final_tree.tree_.feature >= 0]
         opt_bins = np.sort(opt_bins)
-        self.new_woe = WoE_Binning_Automated(self.__qnt_num, self._min_block_size, self.spec_values, self.v_type, opt_bins, self.t_type)
+        self.new_woe = WoEBinningAutomated(self.__qnt_num, self._min_block_size, self.spec_values, self.v_type, opt_bins, self.t_type)
         return self.new_woe.fit(self.df['X'], self.df['Y'])
 
 
-class WoE_Transformation:
+class WoETransformation:
     """
     Basic functionality for WoE bucketing of continuous and discrete variables. 
     
@@ -1766,7 +1770,7 @@ class WoE_Transformation:
         Sample Codes:
     
         import Feature_Transformation as ft
-        woe = ft.WoE_Transformation(transformation_type='Automated',v_type="c")
+        woe = ft.WoETransformation(transformation_type='Automated',v_type="c")
         
         # selected_num_cols: The following functionality is for only numerical variables as v_type is passes as "c" in the above class. Please put the names of the continuous variables in place of 'selected_num_cols'
         woe_transform_test_num = woe.woe_transformation(train_o[selected_num_cols+[target]], test_o[selected_num_cols+[target]], monotonic=True, target=target)
@@ -1886,11 +1890,11 @@ class WoE_Transformation:
 #        all_cols_df = all_cols_df.round(2)
         if self.save==True:
             filename = self.out_file
-            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,Variable_Transformation.save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(cwd,VariableTransformation.save_directory))
             filename += ".xlsx"
             
-            with pd.ExcelWriter(os.path.join(cwd,Variable_Transformation.save_directory,filename), engine = 'xlsxwriter') as writer:
-                print("Saving the out put file in: \n",os.path.join(cwd,Variable_Transformation.save_directory))
+            with pd.ExcelWriter(os.path.join(cwd,VariableTransformation.save_directory,filename), engine = 'xlsxwriter') as writer:
+                logger.info("Saving the out put file in: \n",os.path.join(cwd,VariableTransformation.save_directory))
                 all_cols_df.to_excel(writer, sheet_name='WOE_Transformation',index=False)
                 writer.save()
                 writer.close()
@@ -1913,7 +1917,7 @@ class WoE_Transformation:
             y_test = y_train
             
         if self.transformation_type == "Automated":
-            woe = WoE_Binning_Automated(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Automated_Trans")
+            woe = WoEBinningAutomated(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Automated_Trans")
             woe.fit(x_train, y_train)
             if monotonic==True:
                 if self.v_type=="d":
@@ -1940,8 +1944,8 @@ class WoE_Transformation:
             self.v_type = woe.v_type
             
         if self.transformation_type == "Optimize":
-            woe_opt = WoE_Binning_Optimization(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Optimized_Trans")
-            woe = WoE_Binning_Automated(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Automated_Trans")
+            woe_opt = WoEBinningOptimization(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Optimized_Trans")
+            woe = WoEBinningAutomated(qnt_num=self.__qnt_num, min_block_size=self._min_block_size, spec_values=self.spec_values, v_type=self.v_type, bins=None, t_type=self.t_type, out_file="WOE_Binning_Automated_Trans")
             
             woe.fit(x_train, y_train)
 #            print("print---------------------", woe.df)
@@ -2036,14 +2040,14 @@ class WoE_Transformation:
         return df_sp_values, df_cont
 
 
-class WoE_Transformation_Manual:
+class WoETransformationManual:
     """
     Functionality to transform the independent variables into woe by using User Manual Bins
     
         Sample Codes:
     
         import Feature_Transformation as ft
-        woe_transform = ft.WoE_Transformation_Manual()
+        woe_transform = ft.WoETransformationManual()
         
         # The variables in the test_data should match with the variables in the woedata
         woe_transform.woe_data(target,test_data,woedata)
@@ -2075,7 +2079,7 @@ class WoE_Transformation_Manual:
             import Feature_Transformation as ft
             woedata = pd.read_csv("WOE_Manual_Bins.csv")
             # The variables in the test_data should match with the variables in the woedata
-            c=ft.WoE_Transformation_Manual().woe_data(target,test_data,woedata)
+            c=ft.WoETransformationManual().woe_data(target,test_data,woedata)
         
         """
         if ID is None:
@@ -2086,7 +2090,7 @@ class WoE_Transformation_Manual:
 #        print(X)
         woe_final = pd.DataFrame(index=range(len(df2)))
         for i in X:
-            print(i)
+            logger.debug("Processing: %s", i)
             d=woedata.loc[woedata.Variable==i,:]
             d_cont = d[~d["Min"].astype(str).str.contains("d_")]
             d_cat = d[d["Min"].astype(str).str.contains("d_")]
@@ -2143,7 +2147,7 @@ class WoE_Transformation_Manual:
             woedata = pd.read_csv("WOE_Manual_Bins.csv")
             
             # The variables in the test_data should match with the variables in the woedata
-            c=ft.WoE_Transformation_Manual().woe_data_cat(target,test_data,woedata)
+            c=ft.WoETransformationManual().woe_data_cat(target,test_data,woedata)
             
         """
         if ID is None:

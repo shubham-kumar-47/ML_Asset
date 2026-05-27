@@ -1,0 +1,128 @@
+version: '3'
+
+vars:
+  PYTHON: python
+  PIP: pip
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  install:
+    desc: Install package in editable mode with all dependencies
+    cmds:
+      - "{{.PIP}} install -e '.[all]'"
+
+  install:core:
+    desc: Install core package only
+    cmds:
+      - "{{.PIP}} install -e ."
+
+  install:dev:
+    desc: Install with development dependencies
+    cmds:
+      - "{{.PIP}} install -e '.[dev]'"
+
+  test:
+    desc: Run test suite
+    cmds:
+      - pytest tests/ -v --cov=ml_asset --cov-report=term-missing
+
+  test:fast:
+    desc: Run tests excluding slow integration tests
+    cmds:
+      - pytest tests/ -v -m "not slow"
+
+  lint:
+    desc: Run linting with ruff
+    cmds:
+      - ruff check ml_asset/ tests/
+
+  lint:fix:
+    desc: Auto-fix linting issues
+    cmds:
+      - ruff check --fix ml_asset/ tests/
+
+  format:
+    desc: Format code with black
+    cmds:
+      - black ml_asset/ tests/
+
+  typecheck:
+    desc: Run type checking with mypy
+    cmds:
+      - mypy ml_asset/ --ignore-missing-imports
+
+  docs:
+    desc: Generate API documentation
+    cmds:
+      - pdoc --html --output-dir docs/api ml_asset --force
+
+  clean:
+    desc: Remove build artifacts and results
+    cmds:
+      - cmd: rm -rf build/ dist/ *.egg-info .pytest_cache .ruff_cache results/
+        platforms: [linux, darwin]
+      - cmd: if exist build rd /s /q build & if exist dist rd /s /q dist & if exist .pytest_cache rd /s /q .pytest_cache
+        platforms: [windows]
+
+  docker:build:
+    desc: Build Docker image
+    cmds:
+      - docker build -t ml-asset-accelerator .
+
+  docker:up:
+    desc: Start all services (MLflow, Grafana, Prometheus, ML Asset)
+    cmds:
+      - docker-compose up -d
+
+  docker:down:
+    desc: Stop all services
+    cmds:
+      - docker-compose down
+
+  docker:logs:
+    desc: View service logs
+    cmds:
+      - docker-compose logs -f
+
+  mlflow:ui:
+    desc: Launch MLflow UI locally
+    cmds:
+      - mlflow ui --host 0.0.0.0 --port 5000
+
+  run:pipeline:
+    desc: Run the credit scoring pipeline with sample data
+    cmds:
+      - "{{.PYTHON}} -m ml_asset.cli run --config templates/credit_scoring/config.yaml"
+
+  run:mcp:
+    desc: Start MCP server
+    cmds:
+      - ml-asset-mcp --host 0.0.0.0 --port 8080
+
+  grafana:setup:
+    desc: Generate and provision Grafana dashboards
+    cmds:
+      - "{{.PYTHON}} -c \"from ml_asset.integrations import GrafanaDashboardManager; GrafanaDashboardManager().generate_credit_scoring_dashboard()\""
+
+  monitoring:start:
+    desc: Start monitoring stack (Prometheus + Grafana)
+    cmds:
+      - docker-compose up -d prometheus grafana
+
+  build:
+    desc: Build distribution packages
+    cmds:
+      - "{{.PYTHON}} -m build"
+
+  publish:test:
+    desc: Publish to TestPyPI
+    cmds:
+      - "{{.PYTHON}} -m twine upload --repository testpypi dist/*"
+
+  ci:
+    desc: Run full CI pipeline locally
+    deps: [lint, typecheck, test]

@@ -24,7 +24,7 @@
     cumulative percentage of defaults and non-defaults. 
     
     The point where the difference is between the cumulative percentage of the defaults and non-defaults is the largest is the value of the KS statistic.     
-    It is important to see from the figure above that the shape of the KS curves for both the development and validation datasets have approximately the same shape, 
+    It is important to see from the figure above that the shape of the KS curves for both the development and Validation datasets have approximately the same shape, 
     indicating that the maximal separation occurs around the same point in the second decile. 
     
     ###**Population Stability Index**
@@ -74,15 +74,22 @@
     @author: Kumar, Shubham
     
 """
+
+from __future__ import annotations
+
+import logging
+
+logger = logging.getLogger(__name__)
+
 import numpy as np
 import os
 import pandas as pd
-from .excel_formatting import excel_formatting as ef
+from .excel_formatting import ExcelFormatter as ef
 import packaging.version
 import warnings
 warnings.filterwarnings("ignore")
         
-class validation:
+class Validation:
     """
     This class contains functions to validate the model efficiency and perform stability checks.
 
@@ -420,7 +427,7 @@ class validation:
         # if the code is run only for KS charts check version, else make gridsearch iteration file
         if iteration_number == None:
             filename = "KS_Tables"
-            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),validation.__save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),Validation.__save_directory))
         else:
             filename = "Iteration_"+str(iteration_number)
             
@@ -514,7 +521,7 @@ class validation:
             ef.reset_header_default()
             if iteration_number == None:
                 writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 validation.__save_directory,
+                                                 Validation.__save_directory,
                                                  save_folder,
                                                  filename +".xlsx"), engine='xlsxwriter')               
             else:
@@ -529,27 +536,27 @@ class validation:
             # FORMATS--------------------------------------------------------------------------
             
             
-            format_round0 = workbook.add_format(validation.__round0)
-#            format_round1 = workbook.add_format(validation.__round1)
-            format_round2 = workbook.add_format(validation.__round2)
-            format_round3 = workbook.add_format(validation.__round3)
-            format_percsign = workbook.add_format(validation.__percsign)
-#            format_percsignmultipled = workbook.add_format(validation.__percsignmultipled)
-            format_cell_highlight1 = workbook.add_format(validation.__cell_highlight1)
-            format_cell_highlight2 = workbook.add_format(validation.__cell_highlight2)
-#            format_cell_highlight3 = workbook.add_format(validation.__cell_highlight3)
-#            format_cell_highlight4 = workbook.add_format(validation.__cell_highlight4)
-#            format_cell_highlight5 = workbook.add_format(validation.__cell_highlight5)
-#            format_cell_highlight6 = workbook.add_format(validation.__cell_highlight6)
-            format_table_header= workbook.add_format(validation.__table_header)
-            format_table_title = workbook.add_format(validation.__table_title)
-            format_cell_even = workbook.add_format(validation.__cell_even)
-            format_cell_odd = workbook.add_format(validation.__cell_odd)
-            format_align_centre = workbook.add_format(validation.__align_centre)
-            format_cell_anomaly_bad = workbook.add_format(validation.__cell_anomaly_bad)
-#            format_cell_anomaly_good = workbook.add_format(validation.__cell_anomaly_good)
-#            format_border1 = workbook.add_format(validation.__border1)
-#            format_border2 = workbook.add_format(validation.__border2)
+            format_round0 = workbook.add_format(Validation.__round0)
+#            format_round1 = workbook.add_format(Validation.__round1)
+            format_round2 = workbook.add_format(Validation.__round2)
+            format_round3 = workbook.add_format(Validation.__round3)
+            format_percsign = workbook.add_format(Validation.__percsign)
+#            format_percsignmultipled = workbook.add_format(Validation.__percsignmultipled)
+            format_cell_highlight1 = workbook.add_format(Validation.__cell_highlight1)
+            format_cell_highlight2 = workbook.add_format(Validation.__cell_highlight2)
+#            format_cell_highlight3 = workbook.add_format(Validation.__cell_highlight3)
+#            format_cell_highlight4 = workbook.add_format(Validation.__cell_highlight4)
+#            format_cell_highlight5 = workbook.add_format(Validation.__cell_highlight5)
+#            format_cell_highlight6 = workbook.add_format(Validation.__cell_highlight6)
+            format_table_header= workbook.add_format(Validation.__table_header)
+            format_table_title = workbook.add_format(Validation.__table_title)
+            format_cell_even = workbook.add_format(Validation.__cell_even)
+            format_cell_odd = workbook.add_format(Validation.__cell_odd)
+            format_align_centre = workbook.add_format(Validation.__align_centre)
+            format_cell_anomaly_bad = workbook.add_format(Validation.__cell_anomaly_bad)
+#            format_cell_anomaly_good = workbook.add_format(Validation.__cell_anomaly_good)
+#            format_border1 = workbook.add_format(Validation.__border1)
+#            format_border2 = workbook.add_format(Validation.__border2)
 
             
             alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -576,7 +583,10 @@ class validation:
             worksheet.conditional_format('B$31:'+alphabet[max_column_number]+'$31', {'type': 'no_blanks','format': format_table_header})
             
             # logo
-            worksheet.insert_image('B1', os.path.join(os.getcwd(),'src','ks_logo.png'))
+            # Logo (optional)
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+            if os.path.exists(_logo):
+                worksheet.insert_image('B1', _logo)
             
             
             
@@ -645,7 +655,10 @@ class validation:
             worksheet.conditional_format('B$211:'+alphabet[max_column_number]+'$211', {'type': 'no_blanks','format': format_table_header})
             
             # logo
-            worksheet.insert_image('B1', os.path.join(os.getcwd(),'src','ks_logo.png'))
+            # Logo (optional)
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+            if os.path.exists(_logo):
+                worksheet.insert_image('B1', _logo)
             
             
             # conditional formatting to highlight badrate break 
@@ -702,7 +715,10 @@ class validation:
             if include_plots == True:
                 worksheet = workbook.add_worksheet("Plots")
                 worksheet.hide_gridlines(2)
-                worksheet.insert_image('B1', os.path.join(os.getcwd(),'src','ks_logo.png'))
+                # Logo (optional)
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+            if os.path.exists(_logo):
+                worksheet.insert_image('B1', _logo)
                 chart1 = workbook.add_chart({'type': 'line'})
                 chart1.add_series({'name':'=DecileTables!$N$5',
                                    'categories':'=DecileTables!$B$6:$B$15',
@@ -743,8 +759,8 @@ class validation:
             writer.close()
             
             if iteration_number == None:
-                print("KS tables stored at: \n"+os.path.join(os.getcwd(),validation.__save_directory,save_folder))
-                print("\nFilename : \n"+filename)
+                logger.info("KS tables stored at: \n"+os.path.join(os.getcwd(),Validation.__save_directory,save_folder))
+                logger.info("\nFilename : \n"+filename)
                 
         if test_calculation_method == "EqualDeciles":
            KS_test_decile = KS_test_decile_equalcuts.copy()
@@ -874,14 +890,14 @@ class validation:
             
             
         filename = 'CSI'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),validation.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),Validation.__save_directory))
         filename += ".xlsx"
         
         
         ef.reset_header_default()
         
         writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                             validation.__save_directory,
+                                             Validation.__save_directory,
                                              filename), engine='xlsxwriter')               
                 
         
@@ -890,27 +906,27 @@ class validation:
         # FORMATS--------------------------------------------------------------------------
             
             
-#        format_round0 = workbook.add_format(validation.__round0)
-#        format_round1 = workbook.add_format(validation.__round1)
-#        format_round2 = workbook.add_format(validation.__round2)
-#        format_round3 = workbook.add_format(validation.__round3)
-        format_percsign = workbook.add_format(validation.__percsign)
-#        format_percsignmultipled = workbook.add_format(validation.__percsignmultipled)
-#        format_cell_highlight1 = workbook.add_format(validation.__cell_highlight1)
-#        format_cell_highlight2 = workbook.add_format(validation.__cell_highlight2)
-#        format_cell_highlight3 = workbook.add_format(validation.__cell_highlight3)
-        format_cell_highlight4 = workbook.add_format(validation.__cell_highlight4)
-        format_cell_highlight5 = workbook.add_format(validation.__cell_highlight5)
-        format_cell_highlight6 = workbook.add_format(validation.__cell_highlight6)
-        format_table_header= workbook.add_format(validation.__table_header)
-#        format_table_title = workbook.add_format(validation.__table_title)
-        format_cell_even = workbook.add_format(validation.__cell_even)
-        format_cell_odd = workbook.add_format(validation.__cell_odd)
-#        format_align_centre = workbook.add_format(validation.__align_centre)
-#        format_cell_anomaly_bad = workbook.add_format(validation.__cell_anomaly_bad)
-#        format_cell_anomaly_good = workbook.add_format(validation.__cell_anomaly_good)
-#        format_border1 = workbook.add_format(validation.__border1)
-        format_border2 = workbook.add_format(validation.__border2)
+#        format_round0 = workbook.add_format(Validation.__round0)
+#        format_round1 = workbook.add_format(Validation.__round1)
+#        format_round2 = workbook.add_format(Validation.__round2)
+#        format_round3 = workbook.add_format(Validation.__round3)
+        format_percsign = workbook.add_format(Validation.__percsign)
+#        format_percsignmultipled = workbook.add_format(Validation.__percsignmultipled)
+#        format_cell_highlight1 = workbook.add_format(Validation.__cell_highlight1)
+#        format_cell_highlight2 = workbook.add_format(Validation.__cell_highlight2)
+#        format_cell_highlight3 = workbook.add_format(Validation.__cell_highlight3)
+        format_cell_highlight4 = workbook.add_format(Validation.__cell_highlight4)
+        format_cell_highlight5 = workbook.add_format(Validation.__cell_highlight5)
+        format_cell_highlight6 = workbook.add_format(Validation.__cell_highlight6)
+        format_table_header= workbook.add_format(Validation.__table_header)
+#        format_table_title = workbook.add_format(Validation.__table_title)
+        format_cell_even = workbook.add_format(Validation.__cell_even)
+        format_cell_odd = workbook.add_format(Validation.__cell_odd)
+#        format_align_centre = workbook.add_format(Validation.__align_centre)
+#        format_cell_anomaly_bad = workbook.add_format(Validation.__cell_anomaly_bad)
+#        format_cell_anomaly_good = workbook.add_format(Validation.__cell_anomaly_good)
+#        format_border1 = workbook.add_format(Validation.__border1)
+        format_border2 = workbook.add_format(Validation.__border2)
 
         
         
@@ -931,7 +947,10 @@ class validation:
         worksheet.conditional_format('B$5:'+alphabet[max_column_number]+'$5', {'type': 'no_blanks','format': format_table_header})
         
         # logo
-        worksheet.insert_image('B2', os.path.join(os.getcwd(),'src','ks_logo.png'))
+        # Logo (optional)
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+            if os.path.exists(_logo):
+                worksheet.insert_image('B2', _logo)
         
         # table cells 
         
@@ -1005,9 +1024,9 @@ class validation:
         writer.close()
 
 
-        #result.to_csv(os.path.join(os.getcwd(),validation.__save_directory,filename + 'csv'),index=False)
-        print("CSI result stored at: \n"+os.path.join(os.getcwd(),validation.__save_directory))
-        print("\nFile name: \n"+filename)
+        #result.to_csv(os.path.join(os.getcwd(),Validation.__save_directory,filename + 'csv'),index=False)
+        logger.info("CSI result stored at: \n"+os.path.join(os.getcwd(),Validation.__save_directory))
+        logger.info("\nFile name: \n"+filename)
 	
         	
         return result

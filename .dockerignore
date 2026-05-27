@@ -1,0 +1,13 @@
+.git
+__pycache__
+*.pyc
+.env
+results/
+.devcontainer/
+tests/
+docs/
+*.egg-info
+dist/
+build/
+.pytest_cache/
+.ruff_cache/

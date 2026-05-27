@@ -1,0 +1,8 @@
+-r requirements.txt
+pytest>=7.0
+pytest-cov
+ruff
+black
+mypy
+pdoc3
+pre-commit

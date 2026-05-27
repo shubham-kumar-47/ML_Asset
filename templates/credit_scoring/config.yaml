@@ -1,0 +1,101 @@
+# ML Asset Accelerator - Credit Scoring Pipeline Configuration
+# ============================================================
+
+# General Settings
+output_dir: "./results"
+random_state: 42
+log_level: "INFO"
+
+# Data Settings
+data:
+  train_path: "data/train.csv"
+  test_path: "data/test.csv"  # Optional - will auto-split if not provided
+  target_column: "target"
+  id_column: "id"
+  test_size: 0.25
+  split_method: "stratify"  # Options: random, stratify, out_of_time
+  date_column: null  # Required for out_of_time split
+
+# EDA Settings
+eda:
+  missing_cutoff: 10  # Percentage threshold for dropping variables
+  n_levels: 20  # Max levels for categorical variables
+  perc_cutoff: [5, 95]  # Percentile range for variation check
+
+# Imputation Settings
+imputation:
+  method: "mean"  # Options: mean, median, knn, mice
+  knn_neighbors: 50
+
+# Outlier Treatment
+outlier:
+  method: "cap_floor"  # Options: cap_floor, kmeans, zscore
+  strata: [0.05, 0.95]  # Percentiles for capping/flooring
+
+# Feature Selection
+feature_selection:
+  pca_threshold: 40
+  vif_threshold: 10
+  varclus_maxeigval: 1
+  varclus_maxcluster: 40
+
+# Feature Transformation
+transformation:
+  woe_type: "Automated"  # Options: Automated, Optimized, Manual
+  variable_type: "c"  # c=continuous, d=discrete
+  monotonic: true
+
+# Model Settings
+model:
+  algorithm: "gbm"  # Options: gbm, xgboost, random_forest
+  hyperparameters:
+    gbm:
+      subsample: [1.0]
+      learning_rate: [0.1, 0.01]
+      n_estimators: [100, 200, 300]
+      max_depth: [3, 5]
+      min_samples_split: [2]
+      min_samples_leaf: [1]
+      criterion: ["friedman_mse"]
+    xgboost:
+      learning_rate: [0.1, 0.01]
+      n_estimators: [100, 200, 300]
+      max_depth: [3, 5, 7]
+      min_child_weight: [1, 3]
+      subsample: [0.8, 1.0]
+    random_forest:
+      n_estimators: [100, 200, 500]
+      max_depth: [5, 10, null]
+      min_samples_split: [2, 5]
+
+# Validation
+validation:
+  test_calculation_method: "ScoreCutOff"
+  score_cutoff: 0.14
+  save_charts: true
+
+# RFE (Recursive Feature Elimination)
+rfe:
+  enabled: true
+  model_index: 1  # Index of best model from grid search to use for RFE
+
+# MLflow Settings
+mlflow:
+  enabled: false
+  tracking_uri: "http://localhost:5000"
+  experiment_name: "credit-scoring"
+  log_models: true
+  log_artifacts: true
+
+# Monitoring Settings
+monitoring:
+  evidently:
+    enabled: false
+    generate_reports: true
+    drift_threshold: 0.05
+  grafana:
+    enabled: false
+    dashboard_output: "./monitoring/grafana/dashboards"
+  prometheus:
+    enabled: false
+    port: 8000

@@ -77,7 +77,7 @@ How to run?
 -----------
     Sample Codes:    
 
-    >>> from model_interpretability import Reason_code as r
+    >>> from model_interpretability import ReasonCode as r
     >>> reasoning_dataframe = r.reasons_code(train_data,unique_id,vwoe,binning,top_n,test_data,model_fit,features,model_type,absent_remove,target_name,reason_type)
 
     
@@ -90,6 +90,10 @@ Created on Fri Jun  15 12:35:17 2020
 """
 
 
+from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
+
 import pandas as pd
 import numpy as np
 import lime
@@ -98,12 +102,12 @@ import re
 import lime.lime_tabular
 import copy
 import os
-from .excel_formatting import excel_formatting as ef
+from .excel_formatting import ExcelFormatter as ef
 import warnings
 warnings.filterwarnings("ignore")
 
 
-class Reason_code:
+class ReasonCode:
     """
     This class contains the different mechanisms to find the top variables of the data by which the model predicts the output for a particular row. 
 
@@ -214,7 +218,7 @@ class Reason_code:
         Example
         -------
 
-        >>> from model_interpretability import Reason_code as r
+        >>> from model_interpretability import ReasonCode as r
         >>> reasoning_dataframe = r.reasons_code(train_data,unique_id,vwoe,binning,top_n,test_data,model_fit,features,model_type,absent_remove,target_name,reason_type)
 
 		
@@ -523,21 +527,21 @@ class Reason_code:
 
         ef.reset_header_default()
         filename = 'Model_Interpretation'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),Reason_code.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ReasonCode.__save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),Reason_code.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ReasonCode.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_cell_highlight1 = workbook.add_format(Reason_code.__cell_highlight1)        
+        format_cell_highlight1 = workbook.add_format(ReasonCode.__cell_highlight1)        
         
-        format_table_header = workbook.add_format(Reason_code.__table_header)
+        format_table_header = workbook.add_format(ReasonCode.__table_header)
         
-        format_cell_even = workbook.add_format(Reason_code.__cell_even)
-        format_cell_odd = workbook.add_format(Reason_code.__cell_odd)
+        format_cell_even = workbook.add_format(ReasonCode.__cell_even)
+        format_cell_odd = workbook.add_format(ReasonCode.__cell_odd)
         
         # SHEET: Model_Interpretation--------------------------------------------------------------------------
         
@@ -616,7 +620,7 @@ class Reason_code:
         Example
         -------
 
-        >>> from model_interpretability import Reason_code as r
+        >>> from model_interpretability import ReasonCode as r
         >>> separation_score, top_var_distribution = r.similarity_score(reasoning_dataframe,unique_id,prob_list,topn,no_of_bins)
 
 
@@ -699,22 +703,22 @@ class Reason_code:
 
         ef.reset_header_default()
         filename = 'Separation_Score'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),Reason_code.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ReasonCode.__save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),Reason_code.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ReasonCode.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_highlight1 = workbook.add_format(Reason_code.__cell_highlight1)        
+        format_highlight1 = workbook.add_format(ReasonCode.__cell_highlight1)        
         
-        format_table_header = workbook.add_format(Reason_code.__table_header)
+        format_table_header = workbook.add_format(ReasonCode.__table_header)
         
-        format_cell_even = workbook.add_format(Reason_code.__cell_even)
-        format_cell_odd = workbook.add_format(Reason_code.__cell_odd)
-        format_border2 = workbook.add_format(Reason_code.__border2)
+        format_cell_even = workbook.add_format(ReasonCode.__cell_even)
+        format_cell_odd = workbook.add_format(ReasonCode.__cell_odd)
+        format_border2 = workbook.add_format(ReasonCode.__border2)
         
         # SHEET: Separation_Score--------------------------------------------------------------------------
         
@@ -762,21 +766,21 @@ class Reason_code:
 
         ef.reset_header_default()
         filename = 'Top_Variable_Distribution'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),Reason_code.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ReasonCode.__save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),Reason_code.__save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),ReasonCode.__save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_highlight1 = workbook.add_format(Reason_code.__cell_highlight1)        
+        format_highlight1 = workbook.add_format(ReasonCode.__cell_highlight1)        
         
-        format_table_header = workbook.add_format(Reason_code.__table_header)
+        format_table_header = workbook.add_format(ReasonCode.__table_header)
         
-        format_cell_even = workbook.add_format(Reason_code.__cell_even)
-        format_cell_odd = workbook.add_format(Reason_code.__cell_odd)
+        format_cell_even = workbook.add_format(ReasonCode.__cell_even)
+        format_cell_odd = workbook.add_format(ReasonCode.__cell_odd)
         
         # SHEET: Top_Variable_Distribution--------------------------------------------------------------------------
         
@@ -855,7 +859,7 @@ class Reason_code:
         Example
         -------
 
-        >>> from model_interpretability import Reason_code as r
+        >>> from model_interpretability import ReasonCode as r
         >>> vwoe = r.vwoe_generate(train_data,char_cols,target_name,feature_imp,binning)
 
         '''

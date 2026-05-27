@@ -22,7 +22,7 @@
     gridsearch. *Gridsearch* is the process of searching for optimal parameter value in a grid of possible values for that parameter. The gridsearch 
     can be run for multiple parameter combinations to arrive at an optimal parameter set.
     
-    For this, one can use *grid_search_xgboost*, *grid_search_GBM* and *grid_search_random_forest* functions depending on the model.
+    For this, one can use *grid_search_xgboost*, *grid_search_gbm* and *grid_search_random_forest* functions depending on the model.
     
     ###**Recursive Feature Elimination**
     Finding the best set of features is one of the most critical exercises in model development, any important variable should not be left and 
@@ -75,6 +75,13 @@
 
 """
 
+from __future__ import annotations
+
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 import numpy as np
 import os
 import re
@@ -87,15 +94,15 @@ from sklearn.model_selection import ParameterGrid
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.ensemble import GradientBoostingClassifier
 from xgboost import XGBClassifier
-from src.excel_formatting import excel_formatting as ef
-from src.validation import validation as mv
+from .excel_formatting import ExcelFormatter as ef
+from .validation import Validation as mv
 
 from sklearn.feature_selection import RFECV
 from sklearn.svm import SVC
 from collections import OrderedDict 
 from openpyxl.drawing.image import Image
 
-class model_tuning:
+class ModelTuning:
     """
     
     This class contains functions for hyperparameter tuning (RandomForest, GBM, XGBoost), recursive feature selection and cross validation.
@@ -138,15 +145,15 @@ class model_tuning:
         
         """ 
         
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         filename += '.xlsx'
         try:
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  filename), engine = 'openpyxl',  mode='a')
         except:
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  filename), engine = 'openpyxl')
             
         model_parameters_and_metrics_original = model_parameters_and_metrics.copy()
@@ -154,13 +161,13 @@ class model_tuning:
         #print(writer.book.named_styles)
         
         if 'table_header' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_header)
+            writer.book.add_named_style(ModelTuning.__format_table_header)
         if 'table_title' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_title)
+            writer.book.add_named_style(ModelTuning.__format_table_title)
         if 'table_cells' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_cells)
+            writer.book.add_named_style(ModelTuning.__format_table_cells)
         if 'cell_highlight1' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+            writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
             
         for k in kfolds:
             sheet_name = str(k)+'-fold'
@@ -194,7 +201,8 @@ class model_tuning:
             # Formatting: Kfold--------------------------------------------------------------
             # -------------------------------------------------------------------------------
             sheet = writer.sheets[sheet_name]
-            img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
             img.anchor = ef.generate_excel_cell_name(row_number = 1,
                                                      column_number = 2)
             sheet.add_image(img)
@@ -286,8 +294,8 @@ class model_tuning:
 
         writer.save()
         writer.close()
-        print("Cross Validation results stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory))
-        print("\nFile Name : \n"+ filename)
+        logger.info("Cross Validation results stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        logger.info("File Name: %s", filename)
     
  
     
@@ -346,24 +354,24 @@ class model_tuning:
        
         try:
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  save_folder,
                                                  filename), engine = 'openpyxl',  mode='a')
         except:
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  save_folder,
                                                  filename), engine = 'openpyxl')
         
     
         if 'table_header' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_header)
+            writer.book.add_named_style(ModelTuning.__format_table_header)
         if 'table_title' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_title)
+            writer.book.add_named_style(ModelTuning.__format_table_title)
         if 'table_cells' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_cells)
+            writer.book.add_named_style(ModelTuning.__format_table_cells)
         if 'cell_highlight1' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+            writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
             
         feature_importance.to_excel(writer, sheet_name='FeatureImportance',index=False,startrow=3,startcol=1)
         
@@ -399,7 +407,8 @@ class model_tuning:
         
         # Formatting: ParametersAndMetrics--------------------------------------------------------------
         sheet = writer.sheets['ParametersAndMetrics']
-        img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+        _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
         img.anchor = ef.generate_excel_cell_name(row_number = 1,
                                                  column_number = 2)
         sheet.add_image(img)
@@ -496,7 +505,8 @@ class model_tuning:
         # -------------------------------------------------------------------------------------------
         
         sheet = writer.sheets['FeatureImportance']
-        img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+        _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
         img.anchor = 'B1'
         sheet.add_image(img)
         
@@ -753,9 +763,9 @@ class model_tuning:
         
         Example
         -------
-        >>> from model_tuning import model_tuning
+        >>> from ModelTuning import ModelTuning
         >>> modelObj = RandomForestClassifier()
-        >>> cross_validation_scores = model_tuning.cross_validation(x, y, modelObj, model_name='RandomForest')
+        >>> cross_validation_scores = ModelTuning.cross_validation(x, y, modelObj, model_name='RandomForest')
 		 
 		"""
 
@@ -764,7 +774,7 @@ class model_tuning:
         if (np.isfinite(x).values.all()==False) or (np.isfinite(y).values.all()==False):
             raise Exception('There may be missing values or inf values present in your data.\nPlease perform the necessary imputation using the impute function from the EDA module first.')
         try:
-            print('Running iterations.......................\n')
+            logger.info("Running iterations...")
             
             model_name = str(model_object)
             model_name = re.findall('([a-zA-Z]+)Classifier',model_name)[0]
@@ -779,7 +789,7 @@ class model_tuning:
                 if method_type == 'KFold':
                     cv = KFold(n_splits=k, random_state=random_state, shuffle=True)
                 
-                print('Performing',k,'Fold...')
+                logger.info("Performing %s Fold...", k)
                 
                 iteration_number = 0
                 for train_index, test_index in cv.split(x,y):
@@ -815,10 +825,10 @@ class model_tuning:
             
             return cross_validation_scores
         except TypeError as te:
-            print('ERROR:Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
-            print('ERROR:',str(te))
+            logger.error('Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
+            logger.error('',str(te))
         except ValueError as ve:
-            print('ERROR:',str(ve))
+            logger.error('',str(ve))
             
     
     @classmethod
@@ -860,8 +870,8 @@ class model_tuning:
         Example
         -------
         
-        >>> from model_tuning import model_tuning
-        >>> feature_ranking = model_tuning.recursive_feature_elimination(data, target_name='Survived', method='RandomForest', score_type="accuracy")
+        >>> from ModelTuning import ModelTuning
+        >>> feature_ranking = ModelTuning.recursive_feature_elimination(data, target_name='Survived', method='RandomForest', score_type="accuracy")
 		
         """
         
@@ -885,28 +895,29 @@ class model_tuning:
         model_name = str(model_object)
         model_name = re.findall('([a-zA-Z]+)',model_name)[0]
         filename = model_name+"_RecursiveFeatureElimination_"+score_type
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         filename += '.xlsx'
         alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
         
         writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                             model_tuning.__save_directory,
+                                             ModelTuning.__save_directory,
                                              filename), engine = 'openpyxl')
         
         if 'table_header' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_header)
+            writer.book.add_named_style(ModelTuning.__format_table_header)
         if 'table_title' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_title)
+            writer.book.add_named_style(ModelTuning.__format_table_title)
         if 'table_cells' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_cells)
+            writer.book.add_named_style(ModelTuning.__format_table_cells)
         if 'cell_highlight1' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+            writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
         feature_ranking.to_excel(writer, sheet_name='Ranking',index=False,startrow=3,startcol=1)
         
         # Formatting: Ranking--------------------------------------------------------------
         sheet = writer.sheets['Ranking']
-        img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+        _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
         img.anchor = 'B1'
         sheet.add_image(img)
         
@@ -942,8 +953,8 @@ class model_tuning:
         writer.save()
         writer.close()
         
-        print("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory))
-        print("\nFile Name : \n"+ filename)
+        logger.info("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        logger.info("File Name: %s", filename)
         
         feature_ranking.reset_index(drop=True,inplace=True)
         data = data_copy
@@ -994,9 +1005,9 @@ class model_tuning:
         
         Example
         -------
-        >>> from model_tuning import model_tuning
+        >>> from ModelTuning import ModelTuning
         >>> model = XGBClassifier()
-        >>> result,selected_columns,model_object = model_tuning.recursive_feature_elimination_ks(x_train,y_train,x_test,y_test,model)
+        >>> result,selected_columns,model_object = ModelTuning.recursive_feature_elimination_ks(x_train,y_train,x_test,y_test,model)
         
         Usage
         -------   
@@ -1089,30 +1100,31 @@ class model_tuning:
         model_name = str(model_object)
         model_name = re.findall('([a-zA-Z]+)',model_name)[0]
         filename = model_name+"_RecursiveFeatureElimination_KS"
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         filename += '.xlsx'
         
         
         alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
         
         writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                             model_tuning.__save_directory,
+                                             ModelTuning.__save_directory,
                                              filename), engine = 'openpyxl')
         
         if 'table_header' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_header)
+            writer.book.add_named_style(ModelTuning.__format_table_header)
         if 'table_title' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_title)
+            writer.book.add_named_style(ModelTuning.__format_table_title)
         if 'table_cells' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_cells)
+            writer.book.add_named_style(ModelTuning.__format_table_cells)
         if 'cell_highlight1' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+            writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
         result.to_excel(writer, sheet_name='RecursiveFeatureElimination',index=False,startrow=3,startcol=1)
         
         # Formatting: FeatureImportance--------------------------------------------------------------
         sheet = writer.sheets['RecursiveFeatureElimination']
-        img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+        _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
         img.anchor = 'B1'
         sheet.add_image(img)
         
@@ -1152,8 +1164,8 @@ class model_tuning:
         writer.save()
         writer.close()
         
-        print("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory))
-        print("\nFile Name : \n"+ filename)     
+        logger.info("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        logger.info("File Name: %s", filename)     
         
         return result, selected_columns, model_object
     
@@ -1203,9 +1215,9 @@ class model_tuning:
         
         Example
         -------
-        >>> from model_tuning import model_tuning
+        >>> from ModelTuning import ModelTuning
         >>> model = XGBClassifier()
-        >>> result, selected_columns, model_object = model_tuning.recursive_feature_elimination_ks(x_train,y_train,x_test,y_test,model)
+        >>> result, selected_columns, model_object = ModelTuning.recursive_feature_elimination_ks(x_train,y_train,x_test,y_test,model)
         
         Usage
         -------   
@@ -1283,30 +1295,31 @@ class model_tuning:
         model_name = str(model_object)
         model_name = re.findall('([a-zA-Z]+)',model_name)[0]
         filename = model_name+"_RecursiveFeatureElimination_Lift"
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         filename += '.xlsx'
         
         
         alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
         
         writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                             model_tuning.__save_directory,
+                                             ModelTuning.__save_directory,
                                              filename + ".xlsx"), engine = 'openpyxl')
         if 'table_header' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_header)
+            writer.book.add_named_style(ModelTuning.__format_table_header)
         if 'table_title' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_title)
+            writer.book.add_named_style(ModelTuning.__format_table_title)
         if 'table_cells' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_table_cells)
+            writer.book.add_named_style(ModelTuning.__format_table_cells)
         if 'cell_highlight1' not in writer.book.named_styles:
-            writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+            writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
         result.to_excel(writer, sheet_name='RecursiveFeatureElimination',index=False,startrow=3,startcol=1)
         
         # Formatting: RecursiveFeatureElimination--------------------------------------------------------------
         
         sheet = writer.sheets['RecursiveFeatureElimination']
-        img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+        _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
         img.anchor = 'B1'
         sheet.add_image(img)
         max_column_width = max([len(x) + 2 for x in result['Removed Variable']])
@@ -1345,8 +1358,8 @@ class model_tuning:
         writer.save()
         writer.close()
         
-        print("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory))
-        print("\nFile Name : \n"+ filename)     
+        logger.info("Recursive Feature Elimination results stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        logger.info("File Name: %s", filename)     
         
         return result, selected_columns, model_object
     
@@ -1455,8 +1468,8 @@ class model_tuning:
         Example
         -------
         
-        >>> from model_tuning import model_tuning
-        >>> grid_search_results, model_object_list = model_tuning.grid_search_xgboost(x_train, x_test, y_train, y_test, max_depth=[3,4,5])
+        >>> from ModelTuning import ModelTuning
+        >>> grid_search_results, model_object_list = ModelTuning.grid_search_xgboost(x_train, x_test, y_train, y_test, max_depth=[3,4,5])
         
             
         """
@@ -1466,8 +1479,8 @@ class model_tuning:
             
         algorithm_name = 'XGB'
         save_folder = algorithm_name+'_'+'Iterations'
-        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
-        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         if status==False:
             return
     
@@ -1491,7 +1504,7 @@ class model_tuning:
             model_object_list = []
     
     
-            print("Running iterations..........\n")
+            logger.info("Running iterations...")
             
             param_grid = {'subsample':subsample,
                           'learning_rate':learning_rate,
@@ -1559,7 +1572,7 @@ class model_tuning:
                                                 feature_importance = feature_importance,
                                                 save_folder=save_folder)
     
-                print('Iteration Number '+str(iteration_number)+' ___________________________________________________________________')
+                logger.info("Iteration %d", iteration_number)
                 iteration_number += 1
         
             grid_search_results = pd.DataFrame(grid_search_list)
@@ -1571,28 +1584,29 @@ class model_tuning:
             grid_search_results.columns = new_column_names
             
             filename = algorithm_name + "_GridSearchResults"
-            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
             filename += ".xlsx"
             
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  filename), engine = 'openpyxl')
             
             grid_search_results.to_excel(writer,sheet_name='Gridsearch',index_label='IterationNumber',startrow = 4, startcol =1)
             
             if 'table_header' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_header)
+                writer.book.add_named_style(ModelTuning.__format_table_header)
             if 'table_title' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_title)
+                writer.book.add_named_style(ModelTuning.__format_table_title)
             if 'table_cells' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_cells)
+                writer.book.add_named_style(ModelTuning.__format_table_cells)
             if 'cell_highlight1' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+                writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
             
             # Formatting: GridSearch--------------------------------------------------------------
             sheet = writer.sheets['Gridsearch']
-            img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
             img.anchor = ef.generate_excel_cell_name(row_number = 1,
                                                      column_number = 2)
             sheet.add_image(img)
@@ -1659,20 +1673,20 @@ class model_tuning:
             writer.close()
             # -------------------------------------------------------------------------------------------
             
-            print("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory,save_folder))
+            logger.info("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory,save_folder))
             
-            print("\nGrid search results summary stored in location: \n"+ os.path.join(os.getcwd(),model_tuning.__save_directory))
-            print("\nFile Name : \n" + filename)
+            logger.info("Grid search results stored."),ModelTuning.__save_directory))
+            logger.info("File Name: %s", filename)
             
             
             
             grid_search_results['IterationNumber'] = grid_search_results.index
             return grid_search_results, model_object_list
         except TypeError as te:
-            print('ERROR:Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
-            print(str(te))
+            logger.error('Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
+            logger.error("Error: %s", te)
         #except ValueError as ve:
-        #    print('ERROR:',str(ve))
+        #    logger.error('',str(ve))
 #    
            
     
@@ -1773,8 +1787,8 @@ class model_tuning:
         
         Example
         -------
-        >>> from model_tuning import model_tuning
-        >>> grid_search_results,model_object_list = model_tuning.grid_search_random_forest(x_train,x_test,y_train,y_test,max_depth=[10,30,50,70,90],
+        >>> from ModelTuning import ModelTuning
+        >>> grid_search_results,model_object_list = ModelTuning.grid_search_random_forest(x_train,x_test,y_train,y_test,max_depth=[10,30,50,70,90],
                                                                                            n_estimators = [200,600])
 
         """
@@ -1784,8 +1798,8 @@ class model_tuning:
             
         algorithm_name = 'RandomForest'
         save_folder = algorithm_name+'_'+'Iterations'
-        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
-        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         if status==False:
             return
             
@@ -1800,7 +1814,7 @@ class model_tuning:
             model_object_list = []
     
     
-            print("Running iterations..........\n")
+            logger.info("Running iterations...")
             
             param_grid = {'n_estimators':n_estimators,
                           'criterion':criterion,
@@ -1867,7 +1881,7 @@ class model_tuning:
                                                 feature_importance = feature_importance,
                                                 save_folder=save_folder)
     
-                print('Iteration Number '+str(iteration_number)+' ___________________________________________________________________')
+                logger.info("Iteration %d", iteration_number)
                 iteration_number += 1
         
             grid_search_results = pd.DataFrame(grid_search_list)
@@ -1879,28 +1893,29 @@ class model_tuning:
             grid_search_results.columns = new_column_names
             
             filename = algorithm_name + "_GridSearchResults"
-            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
             filename += ".xlsx"
             
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  filename), engine = 'openpyxl')
             
             grid_search_results.to_excel(writer,sheet_name='Gridsearch',index_label='IterationNumber',startrow = 4, startcol =1)
             
             if 'table_header' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_header)
+                writer.book.add_named_style(ModelTuning.__format_table_header)
             if 'table_title' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_title)
+                writer.book.add_named_style(ModelTuning.__format_table_title)
             if 'table_cells' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_cells)
+                writer.book.add_named_style(ModelTuning.__format_table_cells)
             if 'cell_highlight1' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+                writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
             
             # Formatting: GridSearch--------------------------------------------------------------
             sheet = writer.sheets['Gridsearch']
-            img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
             img.anchor = ef.generate_excel_cell_name(row_number = 1,
                                                      column_number = 2)
             sheet.add_image(img)
@@ -1967,25 +1982,25 @@ class model_tuning:
             writer.close()
             # -------------------------------------------------------------------------------------------
             
-            print("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory,save_folder))
+            logger.info("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory,save_folder))
             
-            print("\nGrid search results summary stored in location: \n"+ os.path.join(os.getcwd(),model_tuning.__save_directory))
-            print("\nFile Name : \n" + filename)
+            logger.info("Grid search results stored."),ModelTuning.__save_directory))
+            logger.info("File Name: %s", filename)
             
             
             
             grid_search_results['IterationNumber'] = grid_search_results.index
             return grid_search_results, model_object_list
         except TypeError as te:
-            print('ERROR:Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
-            print(str(te))
+            logger.error('Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
+            logger.error("Error: %s", te)
         except ValueError as ve:
-            print('ERROR:',str(ve))
+            logger.error('',str(ve))
 #    
     
     
     @classmethod
-    def grid_search_GBM(cls,
+    def grid_search_gbm(cls,
                         x_train, x_test,
                         y_train, y_test,
                         subsample = [1.0], learning_rate = [0.1],
@@ -2084,8 +2099,8 @@ class model_tuning:
         Example
         -------
         
-        >>> from model_tuning import model_tuning
-        >>> grid_search_results,model_object_list = model_tuning.grid_search_GBM(x_train,x_test,y_train,y_test,subsample=[1.0],learning_rate=[0.1,0.2,0.3],
+        >>> from ModelTuning import ModelTuning
+        >>> grid_search_results,model_object_list = ModelTuning.grid_search_gbm(x_train,x_test,y_train,y_test,subsample=[1.0],learning_rate=[0.1,0.2,0.3],
                                          n_estimators = [50,100])
         
         """
@@ -2095,8 +2110,8 @@ class model_tuning:
             
         algorithm_name = 'GradientBoosting'
         save_folder = algorithm_name+'_'+'Iterations'
-        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
-        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+        save_folder = ef.create_version(base_filename=save_folder, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
+        status = ef.create_folder(save_folder,path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
         if status==False:
             return
         
@@ -2111,7 +2126,7 @@ class model_tuning:
             model_object_list = []
     
     
-            print("Running iterations..........\n")
+            logger.info("Running iterations...")
             
             param_grid = {'subsample':subsample,
                           'learning_rate':learning_rate,
@@ -2180,7 +2195,7 @@ class model_tuning:
                                                 feature_importance = feature_importance,
                                                 save_folder=save_folder)
     
-                print('Iteration Number '+str(iteration_number)+' ___________________________________________________________________')
+                logger.info("Iteration %d", iteration_number)
                 iteration_number += 1
         
             grid_search_results = pd.DataFrame(grid_search_list)
@@ -2192,28 +2207,29 @@ class model_tuning:
             grid_search_results.columns = new_column_names
             
             filename = algorithm_name + "_GridSearchResults"
-            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),model_tuning.__save_directory))
+            filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),ModelTuning.__save_directory))
             filename += ".xlsx"
             
             writer = pd.ExcelWriter(os.path.join(os.getcwd(),
-                                                 model_tuning.__save_directory,
+                                                 ModelTuning.__save_directory,
                                                  filename), engine = 'openpyxl')
             
             grid_search_results.to_excel(writer,sheet_name='Gridsearch',index_label='IterationNumber',startrow = 4, startcol =1)
             
             if 'table_header' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_header)
+                writer.book.add_named_style(ModelTuning.__format_table_header)
             if 'table_title' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_title)
+                writer.book.add_named_style(ModelTuning.__format_table_title)
             if 'table_cells' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_table_cells)
+                writer.book.add_named_style(ModelTuning.__format_table_cells)
             if 'cell_highlight1' not in writer.book.named_styles:
-                writer.book.add_named_style(model_tuning.__format_cell_highlight1)
+                writer.book.add_named_style(ModelTuning.__format_cell_highlight1)
         
             
             # Formatting: Gridsearch--------------------------------------------------------------
             sheet = writer.sheets['Gridsearch']
-            img = Image(os.path.join(os.getcwd(),'src','ks_logo.png'))
+            _logo = os.path.join(os.path.dirname(__file__), 'ks_logo.png')
+        img = Image(_logo) if os.path.exists(_logo) else None
             img.anchor = ef.generate_excel_cell_name(row_number = 1,
                                                      column_number = 2)
             sheet.add_image(img)
@@ -2281,18 +2297,18 @@ class model_tuning:
             writer.close()
             # -------------------------------------------------------------------------------------------
             
-            print("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),model_tuning.__save_directory,save_folder))
+            logger.info("\nGrid search iteration files stored at: \n"+os.path.join(os.getcwd(),ModelTuning.__save_directory,save_folder))
             
-            print("\nGrid search results summary stored in location: \n"+ os.path.join(os.getcwd(),model_tuning.__save_directory))
-            print("\nFile Name : \n" + filename)
+            logger.info("Grid search results stored."),ModelTuning.__save_directory))
+            logger.info("File Name: %s", filename)
             
             
             
             grid_search_results['IterationNumber'] = grid_search_results.index
             return grid_search_results, model_object_list
         except TypeError as te:
-            print('ERROR:Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
-            print(str(te))
+            logger.error('Incorrect datatype of one or more parameters entered. Please check the documentation for detailed understanding.')
+            logger.error("Error: %s", te)
         except ValueError as ve:
-            print('ERROR:',str(ve))
+            logger.error('',str(ve))
 #         

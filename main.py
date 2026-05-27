@@ -1,14 +1,15 @@
+import os
 import pandas as pd
 import numpy as np
 
 import warnings
 warnings.filterwarnings('ignore')
 
-import src.target_variable as tv 
+from src.y_variable import YVariable 
 
 """### Target Variable / Y Variable """   
-data = pd.read_csv('data\ovrd_data.csv', index_col=0)
-y_var = tv.Y_Variable()
+data = pd.read_csv(os.path.join('data', 'ovrd_data.csv'), index_col=0)
+y_var = YVariable()
 
 y_var.roll_rate(
     data,
@@ -33,14 +34,14 @@ y_var
 
 #-------------------- Drop the unneccesary varibles in the csv itself
 # Importing Dataset
-data = pd.read_csv("data\dev_model_data.csv",index_col=0)
+data = pd.read_csv(os.path.join('data', 'dev_model_data.csv'),index_col=0)
 data.drop(["agreement_no", "DPD_24mob0P", "y"], axis=1, inplace=True)
 # data.reset_index(drop=True,inplace=True)
 data.head()
 
 # Set the target variable
 target = "dpd_24mob0P_6b"
-ID = "appl_id"
+ID = "id"
 
 """### EDA"""
 
@@ -48,7 +49,7 @@ ID = "appl_id"
 import src.eda as eda
 
 # Creating EDA object
-eda_obj = eda.model_EDA()
+eda_obj = eda.ModelEDA()
 
 """#### Data Split"""
 
@@ -72,8 +73,8 @@ var_list
 continous = pd.read_excel("results/EDA/Univariate_v1.xlsx",sheet_name="Continuous", index_col=1, skiprows=4).reset_index().dropna(axis=1)
 categorical = pd.read_excel("results/EDA/Univariate_v1.xlsx",sheet_name="Categorical", index_col=1, skiprows=4).reset_index().dropna(axis=1)
 
-selected_num_cols = eda_obj.final_var_selection(continous.reset_index(),variable_col_name='Variable',Var_Select_Name='var_select',Variable_Selection_Label='Y', fileName="Continuous")
-selected_cat_cols = eda_obj.final_var_selection(categorical.reset_index(),variable_col_name='Variable',Var_Select_Name='var_select',Variable_Selection_Label='Y', fileName="Categorical")
+selected_num_cols = eda_obj.final_var_selection(continous.reset_index(),variable_col_name='Variable',var_select_name='var_select',variable_selection_label='Y', file_name="Continuous")
+selected_cat_cols = eda_obj.final_var_selection(categorical.reset_index(),variable_col_name='Variable',var_select_name='var_select',variable_selection_label='Y', file_name="Categorical")
 
 final_var_list = selected_num_cols + selected_cat_cols
 final_var_list
@@ -105,13 +106,13 @@ train_o, test_o, train_ex, test_ex = eda.model_EDA.outlier_treatment(train_data 
 import src.feature_selection as fs
 
 # Creating Feature Selection Object
-a=fs.feature_selection()
+a=fs.FeatureSelection()
 
 """#### PCA"""
 
 # PCA - Variable Reduction
 # threshold: cutoff for choosing the top variables
-var_list, pc_weights = a.PCA(train_o, target, threshold=40)
+var_list, pc_weights = a.pca(train_o, target, threshold=40)
 
 """#### VIF Calculation"""
 
@@ -123,14 +124,14 @@ v=a.vif_fun(train_o[var_list["Important Variables"].to_list()[:5]],target,thresh
 
 # Calculates IV for all the variables
 # For clustering, eigen value cutoff and maxcluster to be given
-rvc=a.varclusIV(train_o,target, maxeigval=1, maxcluster=40)
+rvc=a.varclus_iv(train_o,target, max_eigval=1, max_cluster=40)
 
 """#### Final Variable Selection"""
 
 # Final Selection of Numerical Variables from Varclus IV
 #varclus_df = pd.read_excel("data/Varclus IV_Demo_Internal.xlsx", index_col=1, skiprows=4).reset_index().dropna(axis=1)
 
-#selected_num_cols = eda_obj.final_var_selection(varclus_df,variable_col_name='Variable',Var_Select_Name='Select',Variable_Selection_Label='Y', fileName="Continuous")
+#selected_num_cols = eda_obj.final_var_selection(varclus_df,variable_col_name='Variable',var_select_name='Select',variable_selection_label='Y', file_name="Continuous")
 
 # taking variables selected by pca
 selected_num_cols = var_list['Important Variables'].tolist().copy()
@@ -142,7 +143,7 @@ final_var_list
 """### Variable Transformation"""
 
 # Importing Feature Transformation Module
-import src.Feature_Transformation as ft
+import src.feature_transformation as ft
 
 # Preparing Data for Transformation
 train_f = train_o[selected_num_cols+selected_cat_cols+[target]]
@@ -151,11 +152,11 @@ test_f = test_o[selected_num_cols+selected_cat_cols+[target]]
 # Train Data Transformation
 # transform_var = pd.read_csv("Continuous_Trans.csv",index_col=0).T.to_dict(orient="records")[0]
 # transform_var = transform_var
-trans = ft.Variable_Transformation(train_f[selected_num_cols])
+trans = ft.VariableTransformation(train_f[selected_num_cols])
 train_trans = trans.variable_transformation()
 
 # Test Data Transformation
-trans = ft.Variable_Transformation(train_f[selected_num_cols], test_f[selected_num_cols])
+trans = ft.VariableTransformation(train_f[selected_num_cols], test_f[selected_num_cols])
 test_trans = trans.variable_transformation()
 train_trans
 
@@ -163,42 +164,42 @@ encode = ft.Encoding()
 encode.fit(train_f[selected_cat_cols])
 encode.transform(train_f[selected_cat_cols])
 
-bin = ft.Binning_Perc()
+bin = ft.PercentileBinning()
 bin.fit(train_f[selected_num_cols])
 bin.transform(test_f[selected_num_cols])
 
 """### WOE Automated Binning"""
 
 # WOE Automated Binning for continuous variables
-woe = ft.WoE_Binning_Automated(v_type='c')
+woe = ft.WoEBinningAutomated(v_type='c')
 binned_df, mon_binned_df = woe.woe_bins(train_f[selected_num_cols+[target]], target=target, monotonic=True)
 
 """### WOE Optimized Binning"""
 
 # WOE Optimized Binning for continuous variables
-woe = ft.WoE_Binning_Optimization(v_type='c', spec_values=[float("-inf"), float("inf")])
+woe = ft.WoEBinningOptimization(v_type='c', spec_values=[float("-inf"), float("inf")])
 bins_opt, bins_opt_mon = woe.woe_bins_optimized(train_f[selected_num_cols+[target]], target=target, monotonic=True)
 
 """### WOE Manual Binning"""
 
 # Manual WOE Bins
 woe_data = pd.read_excel("data/WOE_Binning_Automated_Demo.xlsx",sheet_name="WOE_Binning_Automated", index_col=1, skiprows=4).reset_index().dropna(axis=1)
-woe_manual_transformed = ft.WoE_Transformation_Manual().woe_data(target,test_f[selected_num_cols],woedata=woe_data)
+woe_manual_transformed = ft.WoETransformationManual().woe_data(target,test_f[selected_num_cols],woedata=woe_data)
 
 """### WOE Tranformation (Automated)"""
 
 # WOE Transformation
-woe = ft.WoE_Transformation(transformation_type='Automated',v_type="c",save=True)
+woe = ft.WoETransformation(transformation_type='Automated',v_type="c",save=True)
 woe_transform_train_num = woe.woe_transformation(train_f[selected_num_cols+[target]], monotonic=True, target=target)
 
-woe = ft.WoE_Transformation(transformation_type='Automated',v_type="c",save=True)
+woe = ft.WoETransformation(transformation_type='Automated',v_type="c",save=True)
 woe_transform_test_num = woe.woe_transformation(train_f[selected_num_cols+[target]], test_f[selected_num_cols+[target]], monotonic=True, target=target)
 
 # cat_cols
-woe = ft.WoE_Transformation(transformation_type='Automated',v_type="d",save=True)
+woe = ft.WoETransformation(transformation_type='Automated',v_type="d",save=True)
 woe_transform_train_cat = woe.woe_transformation(train_f[selected_cat_cols+[target]], target=target)
 
-woe = ft.WoE_Transformation(transformation_type='Automated',v_type="d",save=True)
+woe = ft.WoETransformation(transformation_type='Automated',v_type="d",save=True)
 woe_transform_test_cat = woe.woe_transformation(train_f[selected_cat_cols+[target]], test_f[selected_cat_cols+[target]], target=target)
 
 """### Model Tuning"""
@@ -227,7 +228,7 @@ model_test.replace([np.inf,np.inf*-1],0,inplace=True)
 
 # Gridsearch - GBM
 # 
-out_df, model_list = mt.model_tuning.grid_search_GBM(model_train,
+out_df, model_list = mt.ModelTuning.grid_search_gbm(model_train,
     model_test,
     model_train_y,
     model_test_y,
@@ -247,7 +248,7 @@ out_df, model_list = mt.model_tuning.grid_search_GBM(model_train,
 """### Recursive Feature Elimination"""
 
 # RFE
-result, selected_columns, model_object = mt.model_tuning.recursive_feature_elimination_ks(model_train,
+result, selected_columns, model_object = mt.ModelTuning.recursive_feature_elimination_ks(model_train,
     model_train_y,
     model_test,
     model_test_y,
@@ -256,7 +257,7 @@ result, selected_columns, model_object = mt.model_tuning.recursive_feature_elimi
 # Selected columns from RFE
 selected_columns
 
-#cross_validation_scores = mt.model_tuning.cross_validation(model_train[selected_columns], model_train_y, model_object, score_cutoff=0.14)
+#cross_validation_scores = mt.ModelTuning.cross_validation(model_train[selected_columns], model_train_y, model_object, score_cutoff=0.14)
 
 """### Validation"""
 
@@ -264,7 +265,7 @@ selected_columns
 import src.validation as mv
 
 # Creating object
-mv_object = mv.validation()
+mv_object = mv.Validation()
 
 # Preparing Data for Validation
 y_test_probablity = pd.DataFrame(list(model_object.predict_proba(model_test[selected_columns])[:,1]),columns=["Probability"])

@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ml-asset-accelerator"
+version = "0.1.0"
+description = "Credit Scoring Model Development Framework - ML Asset Accelerator"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+    {name = "ML Asset Team"},
+]
+keywords = ["machine-learning", "credit-scoring", "model-development", "accelerator"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "pandas>=1.5",
+    "numpy>=1.21",
+    "scikit-learn>=1.2",
+    "scipy>=1.9",
+    "xgboost>=1.7",
+    "openpyxl>=3.0",
+    "xlsxwriter>=3.0",
+    "packaging",
+    "impyute",
+    "sklearn-pandas",
+    "sklearn2pmml",
+]
+
+[project.optional-dependencies]
+mlops = [
+    "mlflow>=2.8",
+    "boto3",
+]
+monitoring = [
+    "evidently>=0.4",
+    "prometheus-client>=0.19",
+    "grafana-api",
+]
+mcp = [
+    "mcp>=1.0",
+    "fastapi",
+    "uvicorn",
+    "pydantic>=2.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+    "ruff",
+    "black",
+    "mypy",
+    "pdoc3",
+    "pre-commit",
+]
+all = [
+    "ml-asset-accelerator[mlops,monitoring,mcp,dev]",
+]
+
+[project.scripts]
+ml-asset-cli = "ml_asset.cli:main"
+ml-asset-mcp = "ml_asset.mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["ml_asset*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

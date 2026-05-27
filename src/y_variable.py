@@ -37,17 +37,21 @@
     
 """
 
+from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
+
 import os 
 import warnings
 import numpy as np  
 import pandas as pd
 import datetime as dt
-from src.excel_formatting import excel_formatting as ef 
+from .excel_formatting import ExcelFormatter as ef 
 
-class Y_Variable():
+class YVariable():
     
     # create directories if not available
-    __save_directory = 'results/Y_Variable'
+    __save_directory = 'results/YVariable'
 
     if os.path.isdir("results")==False: 
         os.mkdir("results")
@@ -204,7 +208,7 @@ class Y_Variable():
         ############ End of Vintage Code ############
         
         # create directories if not available
-        __save_directory = 'results/Y_Variable'
+        __save_directory = 'results/YVariable'
         if os.path.isdir("results")==False: 
             os.mkdir("results")
         if os.path.isdir(__save_directory)==False: 

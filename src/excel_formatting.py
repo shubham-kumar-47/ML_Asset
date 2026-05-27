@@ -4,6 +4,10 @@ Created on Tue Jun 16 11:57:22 2020
 
 @author: Kumar, Shubham
 """
+from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
+
 from openpyxl.styles import NamedStyle
 from openpyxl.styles import Font
 from openpyxl.styles import Alignment
@@ -16,34 +20,34 @@ import shutil
 import packaging.version
 import pandas as pd
 
-class excel_formatting:
+class ExcelFormatter:
     
-    header_fill_color = '002E8A'
+    header_fill_color = '0194E2'
     header_text_color = 'FFFFFF'
-    header_border_color = '000000'
+    header_border_color = '2C3E50'
     header_text_size = 11
     
     cell_fill_color = 'FFFFFF'
-    cell_text_color = '000000'
-    cell_border_color = '000000'
+    cell_text_color = '2C3E50'
+    cell_border_color = 'BDC3C7'
     cell_text_size = 11
     # light blue
-    cell_fill_color1 = 'C2D3E8'
+    cell_fill_color1 = 'E3F2FD'
     # light purple
-    cell_fill_color2 = 'CCC0DA'  
+    cell_fill_color2 = 'E8F5E9'  
     # light grey
-    cell_fill_color3 = 'D9D9D9'
+    cell_fill_color3 = 'F4F7FA'
     # light red
-    cell_fill_color4 = 'FBA09D'
+    cell_fill_color4 = 'FFEBEE'
     # light green
-    cell_fill_color5 = 'BFFFBC'
+    cell_fill_color5 = 'E8F5E9'
     # light yellow
-    cell_fill_color6 = 'FEDE86'
+    cell_fill_color6 = 'FFF3E0'
     
     
-    title_fill_color = 'A9DA74'
-    title_text_color = '1F497D'
-    title_border_color = ''
+    title_fill_color = '1B2A4A'
+    title_text_color = 'FFFFFF'
+    title_border_color = '2C3E50'
     title_text_size = 14
     
     alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -83,7 +87,7 @@ class excel_formatting:
         result = []
         while column_number:
             column_number, remainder = divmod(column_number-1, 26)
-            result.append(excel_formatting.alphabet[remainder])
+            result.append(ExcelFormatter.alphabet[remainder])
         result = result[::-1]
         if row_number!=None:
             if fix_row == True:
@@ -123,14 +127,14 @@ class excel_formatting:
             
             
             
-            start_cell_column = (len(start_cell_column)-1)*26 + excel_formatting.alphabet.index(start_cell_column[-1]) + 1
-            end_cell_column = (len(end_cell_column)-1)*26 + excel_formatting.alphabet.index(end_cell_column[-1]) + 1
+            start_cell_column = (len(start_cell_column)-1)*26 + ExcelFormatter.alphabet.index(start_cell_column[-1]) + 1
+            end_cell_column = (len(end_cell_column)-1)*26 + ExcelFormatter.alphabet.index(end_cell_column[-1]) + 1
             if start_cell_column<=end_cell_column:   
                 # row number of end cell should be greater tham start cell
                 if start_cell_row<=end_cell_row:
                     return start_cell + ':' + end_cell
         else:
-            print('Invalid cell range. Please check input values again.')
+            logger.warning('Invalid cell range. Please check input values again.')
             return None
     
     @classmethod
@@ -189,7 +193,7 @@ class excel_formatting:
             shutil.rmtree(os.path.join(path,folder_name))
         except PermissionError:
             # if existing folder is still in use
-            print('ERROR:\nFolder '+ folder_name +' already exists and is being used by another process. Please release folder from use.')
+            logger.error('\nFolder '+ folder_name +' already exists and is being used by another process. Please release folder from use.')
             return False
         except FileNotFoundError:
             # if existing folder does not exist
@@ -198,7 +202,7 @@ class excel_formatting:
         try:
             os.mkdir(os.path.join(path,folder_name))
         except PermissionError:
-            print('ERROR:\nFolder '+ folder_name +'already exists.')
+            logger.error('\nFolder '+ folder_name +'already exists.')
             #os.mkdir(os.path.join(os.getcwd(),folder_name))
             
     @classmethod
@@ -219,8 +223,8 @@ class excel_formatting:
         
         if format_name == 'table_header':
             style = NamedStyle(name="table_header")
-            style.font = Font(bold=True,color=excel_formatting.header_text_color,size=excel_formatting.header_text_size)
-            style.fill = PatternFill("solid", fgColor=excel_formatting.header_fill_color)
+            style.font = Font(bold=True,color=ExcelFormatter.header_text_color,size=ExcelFormatter.header_text_size)
+            style.fill = PatternFill("solid", fgColor=ExcelFormatter.header_fill_color)
             style.border = Border(top = Side(border_style="thin"),
                                   bottom =Side(border_style="thin"),
                                   left = Side(border_style="thin"),
@@ -230,8 +234,8 @@ class excel_formatting:
         
         elif format_name == 'table_title':
             style = NamedStyle(name="table_title")
-            style.font = Font(bold=True,size=excel_formatting.title_text_size,color=excel_formatting.title_text_color)
-            style.fill = PatternFill("solid", fgColor=excel_formatting.title_fill_color)
+            style.font = Font(bold=True,size=ExcelFormatter.title_text_size,color=ExcelFormatter.title_text_color)
+            style.fill = PatternFill("solid", fgColor=ExcelFormatter.title_fill_color)
             style.border = Border(top = Side(border_style="thin"),
                                   bottom =Side(border_style="thin"),
                                   left = Side(border_style="thin"),
@@ -249,8 +253,8 @@ class excel_formatting:
         
         elif format_name == 'cell_highlight1':
             style = NamedStyle(name="cell_highlight1")
-            style.font = Font(bold=False,size=excel_formatting.cell_text_size,color=excel_formatting.cell_text_color)
-            style.fill = PatternFill("solid", fgColor=excel_formatting.cell_fill_color1)
+            style.font = Font(bold=False,size=ExcelFormatter.cell_text_size,color=ExcelFormatter.cell_text_color)
+            style.fill = PatternFill("solid", fgColor=ExcelFormatter.cell_fill_color1)
             style.border = Border(top = Side(border_style="thin"),
                                   bottom =Side(border_style="thin"),
                                   left = Side(border_style="thin"),
@@ -303,45 +307,45 @@ class excel_formatting:
         
         elif format_name == 'border1':
             style = {'bottom':1,'top':5,'left':1,'right':1,
-                     'top_color':excel_formatting.title_text_color}
+                     'top_color':ExcelFormatter.title_text_color}
             return style
         
         elif format_name == 'border2':
             style = {'bottom':5,'top':1,'left':1,'right':1,
-                     'top_color':excel_formatting.title_text_color}
+                     'top_color':ExcelFormatter.title_text_color}
             return style
         
         elif format_name == 'cell_anomaly_bad':
-            style = {'font_size':excel_formatting.cell_text_size,
-                     'bg_color': '#'+excel_formatting.cell_fill_color4,
+            style = {'font_size':ExcelFormatter.cell_text_size,
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color4,
                      'bottom':1,'top':1,'left':1,'right':1}
             return style
         
         elif format_name == 'cell_anomaly_good':
-            style = {'font_size':excel_formatting.cell_text_size,
-                     'bg_color': '#'+excel_formatting.cell_fill_color5,
+            style = {'font_size':ExcelFormatter.cell_text_size,
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color5,
                      'bottom':1,'top':1,'left':1,'right':1}
             return style
         
         elif format_name == 'table_title':
             style = {'bold': True, 
-                     'font_color':'#'+excel_formatting.title_text_color, 
-                     'font_size':excel_formatting.title_text_size,
-                     'bg_color': '#'+excel_formatting.title_fill_color,
+                     'font_color':'#'+ExcelFormatter.title_text_color, 
+                     'font_size':ExcelFormatter.title_text_size,
+                     'bg_color': '#'+ExcelFormatter.title_fill_color,
                      'bottom':1,'top':1,'left':1,'right':1}
             return style
         
         elif format_name == 'table_header':
             style = {'bold': True, 
-                     'font_color':'#'+excel_formatting.header_text_color, 
-                     'font_size':excel_formatting.header_text_size,
-                     'bg_color': '#'+excel_formatting.header_fill_color,
+                     'font_color':'#'+ExcelFormatter.header_text_color, 
+                     'font_size':ExcelFormatter.header_text_size,
+                     'bg_color': '#'+ExcelFormatter.header_fill_color,
                      'bottom':1,'top':1,'left':1,'right':1}
             return style
         
         elif format_name == 'cell_even':
-            style = {'font_size':excel_formatting.cell_text_size,
-                     'bg_color': '#'+excel_formatting.cell_fill_color3,
+            style = {'font_size':ExcelFormatter.cell_text_size,
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color3,
                      'bottom':1,'top':1,'left':1,'right':1}
             return style
         
@@ -351,24 +355,24 @@ class excel_formatting:
 
         elif format_name == 'cell_highlight1':
             style = {'bottom':1,'top':1,'left':1,'right':1,
-                     'bg_color': '#'+excel_formatting.cell_fill_color1}
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color1}
             return style
         elif format_name == 'cell_highlight2':
             style = {'bottom':1,'top':1,'left':1,'right':1,
-                     'bg_color': '#'+excel_formatting.cell_fill_color2}
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color2}
             return style
         elif format_name == 'cell_highlight3':
             style = {'bottom':1,'top':1,'left':1,'right':1,
-                     'bg_color': '#'+excel_formatting.cell_fill_color3}
+                     'bg_color': '#'+ExcelFormatter.cell_fill_color3}
             return style
         elif format_name == 'cell_highlight4':
-            style = {'bg_color': '#'+excel_formatting.cell_fill_color4}
+            style = {'bg_color': '#'+ExcelFormatter.cell_fill_color4}
             return style        
         elif format_name == 'cell_highlight5':
-            style = {'bg_color': '#'+excel_formatting.cell_fill_color5}
+            style = {'bg_color': '#'+ExcelFormatter.cell_fill_color5}
             return style
         elif format_name == 'cell_highlight6':
-            style = {'bg_color': '#'+excel_formatting.cell_fill_color6}
+            style = {'bg_color': '#'+ExcelFormatter.cell_fill_color6}
             return style
         elif format_name == 'align_centre':
             style = {'align':'center'}

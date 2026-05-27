@@ -1,0 +1,11 @@
+pandas>=1.5
+numpy>=1.21
+scikit-learn>=1.2
+scipy>=1.9
+xgboost>=1.7
+openpyxl>=3.0
+xlsxwriter>=3.0
+packaging
+impyute
+sklearn-pandas
+sklearn2pmml

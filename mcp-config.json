@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "ml-asset-accelerator": {
+      "command": "ml-asset-mcp",
+      "args": [],
+      "env": {
+        "ML_ASSET_OUTPUT_DIR": "./results",
+        "MLFLOW_TRACKING_URI": "http://localhost:5000"
+      },
+      "description": "ML Asset Accelerator - Credit Scoring Model Development Framework with EDA, Feature Engineering, Model Training, Validation, and Monitoring capabilities."
+    }
+  },
+  "_documentation": {
+    "claude_desktop": "Add the 'ml-asset-accelerator' section to your Claude Desktop config at ~/Library/Application Support/Claude/claude_desktop_config.json (macOS) or %APPDATA%/Claude/claude_desktop_config.json (Windows)",
+    "cortex_code": "Run: cortex mcp add ml-asset-accelerator ml-asset-mcp --transport stdio",
+    "lm_studio": "Start MCP server with: ml-asset-mcp --transport http --port 8080, then configure LM Studio to connect to http://localhost:8080",
+    "open_code": "Add to .vscode/mcp.json or use the MCP server configuration panel"
+  }
+}

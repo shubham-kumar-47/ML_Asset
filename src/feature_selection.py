@@ -61,18 +61,18 @@ How to run?
     Sample Codes:    
     
     # Importing Feature Selection Module
-    import feature_selection as fs
+    import FeatureSelection as fs
     
     # Creating Feature Selection Object
-    a=fs.feature_selection() 
+    a=fs.FeatureSelection() 
     
     For varclus:
     
-    rvc=a.varclus(train_o,target_id=target,maxeigval=1,maxcluster=5)
+    rvc=a.varclus(train_o,target_id=target,max_eigval=1,max_cluster=5)
             
     For PCA:
     
-    var_list, pc_weights = a.PCA(train_o, target, threshold=40)
+    var_list, pc_weights = a.pca(train_o, target, threshold=40)
     
     For IV:
     
@@ -83,9 +83,9 @@ How to run?
     # This function is recurcise in nature, would take longer for larger datasets
     v=a.vif_fun(train_o],target,threshold=10)
     
-    For varclusIV:
+    For varclus_iv:
      
-    rvc=a.varclusIV(train_o,target, maxeigval=1, maxcluster=40)
+    rvc=a.varclus_iv(train_o,target, max_eigval=1, max_cluster=40)
     
 Author
 ------
@@ -94,6 +94,13 @@ Created on Wednesday Jun  17 12:08:27 2020
 @author: Kumar, Shubham
 
 """
+
+from __future__ import annotations
+
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 import os
 import numpy as np
@@ -107,12 +114,12 @@ from sklearn.decomposition import PCA
 #from sklearn.ensemble import RandomForestClassifier
 #from sklearn.feature_selection import RFECV
 from statsmodels.stats.outliers_influence import variance_inflation_factor
-from .excel_formatting import excel_formatting as ef
+from .excel_formatting import ExcelFormatter as ef
 import warnings
 warnings.filterwarnings("ignore")
 
 
-class feature_selection:
+class FeatureSelection:
 
     save_directory = 'results/Feature Selection'
     
@@ -144,7 +151,7 @@ class feature_selection:
         """
         pass
         
-    def PCA(self,data,target_id,threshold):
+    def pca(self,data,target_id,threshold):
         """This Function performs PCA and selects most important variables using the following procedure:
         
            1. Performing PCA on the given data
@@ -171,10 +178,10 @@ class feature_selection:
                 
                 Code
                 -------
-                import feature_selection as fs
+                import FeatureSelection as fs
                 
-                a=fs.feature_selection()
-                var_list, pc_weights = a.PCA(train_o, target, threshold=40)
+                a=fs.FeatureSelection()
+                var_list, pc_weights = a.pca(train_o, target, threshold=40)
     
         """
         x = [x for x in data.columns if data[x].dtypes != 'object' and x != target_id]  
@@ -201,21 +208,21 @@ class feature_selection:
         
         ef.reset_header_default()
         filename = 'PCA'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),feature_selection.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),FeatureSelection.save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),feature_selection.save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),FeatureSelection.save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_highlight1 = workbook.add_format(feature_selection.cell_highlight1)        
+        format_highlight1 = workbook.add_format(FeatureSelection.cell_highlight1)        
         
-        format_table_header = workbook.add_format(feature_selection.table_header)
+        format_table_header = workbook.add_format(FeatureSelection.table_header)
         
-        format_cell_even = workbook.add_format(feature_selection.cell_even)
-        format_cell_odd = workbook.add_format(feature_selection.cell_odd)
+        format_cell_even = workbook.add_format(FeatureSelection.cell_even)
+        format_cell_odd = workbook.add_format(FeatureSelection.cell_odd)
         
         # SHEET: Important Variables--------------------------------------------------------------------------
         
@@ -283,15 +290,15 @@ class feature_selection:
     
         return([pca_vars,pcweights])
 
-    def varclus(self,data,target_id,maxeigval,maxcluster,save_results=True):
+    def varclus(self,data,target_id,max_eigval,max_cluster,save_results=True):
         """This Function performs the standard PROC VARCLUS code in python 
         
                 Attributes
                 ----------
                 data: A Pandas Dataframe
                 target_id: Name of the target variable, if not present pass empty string ("")
-                maxeigval: Maximum eigen value
-                maxcluster: Maximum number of clusters to be retained
+                max_eigval: Maximum eigen value
+                max_cluster: Maximum number of clusters to be retained
                 save_results: string, default=False, If True, will save output excel
     
                 Returns
@@ -300,10 +307,10 @@ class feature_selection:
                 
                 Code
                 -------
-                import feature_selection as fs
+                import FeatureSelection as fs
                 
-                a=fs.feature_selection()
-                rvc=a.varclus(train_o,target_id=target,maxeigval=1,maxcluster=5)
+                a=fs.FeatureSelection()
+                rvc=a.varclus(train_o,target_id=target,max_eigval=1,max_cluster=5)
                 
                 Usage
                 -------
@@ -323,7 +330,7 @@ class feature_selection:
         data2=data[x]
         data2.replace([np.inf, -np.inf], np.nan,inplace=True) 
         data2.fillna(data2.mean(),inplace=True)
-        demo1_vc = VarClusHi(data2,maxeigval2=maxeigval,maxclus=maxcluster)
+        demo1_vc = VarClusHi(data2,max_eigval2=max_eigval,maxclus=max_cluster)
         demo1_vc.varclus()
         df=pd.DataFrame(demo1_vc.rsquare)
         df['RS_Own']=np.round(df['RS_Own'],2)
@@ -335,19 +342,19 @@ class feature_selection:
         
         ef.reset_header_default()
         filename = 'Varclus'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),feature_selection.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),FeatureSelection.save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),feature_selection.save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),FeatureSelection.save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_border1 = workbook.add_format(feature_selection.border1)  
-        format_align_centre = workbook.add_format(feature_selection.align_centre)
-        format_table_header = workbook.add_format(feature_selection.table_header)
-        format_cell_odd = workbook.add_format(feature_selection.cell_odd)
+        format_border1 = workbook.add_format(FeatureSelection.border1)  
+        format_align_centre = workbook.add_format(FeatureSelection.align_centre)
+        format_table_header = workbook.add_format(FeatureSelection.table_header)
+        format_cell_odd = workbook.add_format(FeatureSelection.cell_odd)
         
         # SHEET: Varclus--------------------------------------------------------------------------
         df.to_excel(writer, sheet_name='Varclus',index=False,startrow=4,startcol=1) 
@@ -424,7 +431,7 @@ class feature_selection:
         data=data.astype({target_id: 'int32'})
         result = pd.DataFrame()
         for var in varList:
-            print(var)
+            logger.debug("%s", var)
             data.replace( np.nan,-999999,inplace=True) 
             try:
                 if type0.upper() == "CON".upper():
@@ -485,14 +492,14 @@ class feature_selection:
                 result = result.append(res)
     
             except Exception as e:
-                print(e, var)
+                logger.debug("%s", e, var)
         result.rename(columns = {'0_x':'Goods','1_x':'Bads','1_y':'Badrate'}, inplace = True)
         #result['count'] = result['Goods']+result['Bads']
         #result.to_excel(resfile)
         result.round()
         #result.IV.replace([np.inf, -np.inf], np.nan,inplace=True)
         #result.WOE.replace([np.inf, -np.inf], np.nan,inplace=True)
-        print(result)
+        logger.debug("%s", result)
         result['Badrate']=np.round(result['Badrate'],2)
         result.sort_values(['IV_sum'],inplace=True,ascending=False)
         return result
@@ -514,26 +521,26 @@ class feature_selection:
                 
                 Code
                 -------
-                import feature_selection as fs
+                import FeatureSelection as fs
                 
-                a=fs.feature_selection()
+                a=fs.FeatureSelection()
                 rvc=a.IV(train_o,target_id=target,numeric_bivariate_output_file_name="bivariate_num",categorical_bivariate_output_file_name="bivariate_cat")
         """
         
         result = []
         ef.reset_header_default()
         filename = 'IV'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),feature_selection.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),FeatureSelection.save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),feature_selection.save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),FeatureSelection.save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
-        format_table_header = workbook.add_format(feature_selection.table_header)
-        format_cell_odd = workbook.add_format(feature_selection.cell_odd)
-        format_cell_even = workbook.add_format(feature_selection.cell_even)
+        format_table_header = workbook.add_format(FeatureSelection.table_header)
+        format_cell_odd = workbook.add_format(FeatureSelection.cell_odd)
+        format_cell_even = workbook.add_format(FeatureSelection.cell_even)
         
         
         X = [x for x in data.columns if data[x].dtypes != 'object' and x != target_id] 
@@ -561,7 +568,7 @@ class feature_selection:
     
 
 
-    def varclusIV(self,data,target_id,maxeigval,maxcluster, resultfile='result'):
+    def varclus_iv(self,data,target_id,max_eigval,max_cluster, resultfile='result'):
         """
         This Function performs bivariate and VARCLUS on the numeric dataset
         
@@ -579,10 +586,10 @@ class feature_selection:
             
             Code
             -------       
-            import feature_selection as fs
+            import FeatureSelection as fs
             
-            a=fs.feature_selection()
-            rvc=a.varclusIV(train_o,target, maxeigval=1, maxcluster=40)
+            a=fs.FeatureSelection()
+            rvc=a.varclus_iv(train_o,target, max_eigval=1, max_cluster=40)
             
             Usage
             -------
@@ -606,7 +613,7 @@ class feature_selection:
     
         result=self.__WOE(data, X, type0='Con', target_id=target_id)        
         
-        dd=self.varclus(data,target_id,maxeigval,maxcluster,save_results=False)
+        dd=self.varclus(data,target_id,max_eigval,max_cluster,save_results=False)
     
     
         ####merging IV and Varclus
@@ -621,19 +628,19 @@ class feature_selection:
         
         ef.reset_header_default()
         filename = 'Varclus IV'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),feature_selection.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),FeatureSelection.save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),feature_selection.save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),FeatureSelection.save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
         
-        format_border1 = workbook.add_format(feature_selection.border1)  
-        format_align_centre = workbook.add_format(feature_selection.align_centre)
-        format_table_header = workbook.add_format(feature_selection.table_header)       
-        format_cell_odd = workbook.add_format(feature_selection.cell_odd)
+        format_border1 = workbook.add_format(FeatureSelection.border1)  
+        format_align_centre = workbook.add_format(FeatureSelection.align_centre)
+        format_table_header = workbook.add_format(FeatureSelection.table_header)       
+        format_cell_odd = workbook.add_format(FeatureSelection.cell_odd)
         
         # SHEET: Varclus--------------------------------------------------------------------------
         d1.to_excel(writer, sheet_name='Varclus',index=False,startrow=4,startcol=1) 
@@ -712,9 +719,9 @@ class feature_selection:
             
             Code
             -------       
-            import feature_selection as fs
+            import FeatureSelection as fs
             
-            a=fs.feature_selection()
+            a=fs.FeatureSelection()
             v=a.vif_fun(train_o[list(train_o.columns)[:5]],target,threshold=10)
             
             Usage
@@ -757,17 +764,17 @@ class feature_selection:
             
         ef.reset_header_default()
         filename = 'VIF'
-        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),feature_selection.save_directory))
+        filename = ef.create_version(base_filename=filename, path = os.path.join(os.getcwd(),FeatureSelection.save_directory))
         filename += '.xlsx'
         
-        writer = pd.ExcelWriter(os.path.join(os.getcwd(),feature_selection.save_directory,filename), engine='xlsxwriter')
+        writer = pd.ExcelWriter(os.path.join(os.getcwd(),FeatureSelection.save_directory,filename), engine='xlsxwriter')
         workbook  = writer.book
         
         # FORMATS--------------------------------------------------------------------------
         
-        format_table_header = workbook.add_format(feature_selection.table_header)
-        format_cell_odd = workbook.add_format(feature_selection.cell_odd)
-        format_cell_even = workbook.add_format(feature_selection.cell_even)
+        format_table_header = workbook.add_format(FeatureSelection.table_header)
+        format_cell_odd = workbook.add_format(FeatureSelection.cell_odd)
+        format_cell_even = workbook.add_format(FeatureSelection.cell_even)
         
         if(df1created==True):  
 #            writer = pd.ExcelWriter(resultfile+'.xlsx', engine='xlsxwriter')

@@ -1,6 +1,10 @@
 # coding: utf-8
+from __future__ import annotations
 
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 from sklearn2pmml import sklearn2pmml
 from sklearn2pmml.pipeline import PMMLPipeline
 from sklearn2pmml.decoration import CategoricalDomain, ContinuousDomain
@@ -44,11 +48,8 @@ def generate_pmml(X_train,Y_train,model,cat_columns,cont_columns,output_file_nam
     """
     
     __save_directory = 'results/PMML Files'
-    if os.path.isdir("results")==False:
-        os.mkdir("results")
-    
-    if os.path.isdir(__save_directory)==False:
-        os.mkdir(__save_directory)
+    from pathlib import Path
+    Path(__save_directory).mkdir(parents=True, exist_ok=True)
     
         
     try:
@@ -74,5 +75,5 @@ def generate_pmml(X_train,Y_train,model,cat_columns,cont_columns,output_file_nam
         sklearn2pmml(pipeline, __save_directory+"/{}.pmml".format(output_file_name), with_repr = True)
 
     except Exception as e:
-        print("Error : ",e)
+        logger.error("PMML generation error: %s", e)
 
