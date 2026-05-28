@@ -1,0 +1,3 @@
+[console_scripts]
+ml-asset-cli = ml_asset.cli:main
+ml-asset-mcp = ml_asset.mcp.server:main

@@ -1,0 +1,49 @@
+Metadata-Version: 2.4
+Name: ml-asset-accelerator
+Version: 0.1.0
+Summary: Credit Scoring Model Development Framework - ML Asset Accelerator
+Author: ML Asset Team
+License: MIT
+Keywords: machine-learning,credit-scoring,model-development,accelerator
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Developers
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+Requires-Dist: pandas>=1.5
+Requires-Dist: numpy>=1.21
+Requires-Dist: scikit-learn>=1.2
+Requires-Dist: scipy>=1.9
+Requires-Dist: xgboost>=1.7
+Requires-Dist: openpyxl>=3.0
+Requires-Dist: xlsxwriter>=3.0
+Requires-Dist: packaging
+Requires-Dist: impyute
+Requires-Dist: sklearn-pandas
+Requires-Dist: sklearn2pmml
+Provides-Extra: mlops
+Requires-Dist: mlflow>=2.8; extra == "mlops"
+Requires-Dist: boto3; extra == "mlops"
+Provides-Extra: monitoring
+Requires-Dist: evidently>=0.4; extra == "monitoring"
+Requires-Dist: prometheus-client>=0.19; extra == "monitoring"
+Requires-Dist: grafana-api; extra == "monitoring"
+Provides-Extra: mcp
+Requires-Dist: mcp>=1.0; extra == "mcp"
+Requires-Dist: fastapi; extra == "mcp"
+Requires-Dist: uvicorn; extra == "mcp"
+Requires-Dist: pydantic>=2.0; extra == "mcp"
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: black; extra == "dev"
+Requires-Dist: mypy; extra == "dev"
+Requires-Dist: pdoc3; extra == "dev"
+Requires-Dist: pre-commit; extra == "dev"
+Provides-Extra: all
+Requires-Dist: ml-asset-accelerator[dev,mcp,mlops,monitoring]; extra == "all"

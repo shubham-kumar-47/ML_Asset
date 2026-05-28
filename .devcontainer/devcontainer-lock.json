@@ -1,0 +1,9 @@
+{
+  "features": {
+    "ghcr.io/devcontainers-contrib/features/black:2": {
+      "version": "2.0.18",
+      "resolved": "ghcr.io/devcontainers-extra/features/black@sha256:44ea965903a9ee19fe91e6ea7ac556d89f4013f9b251637423ffe9ef9de0b1ae",
+      "integrity": "sha256:44ea965903a9ee19fe91e6ea7ac556d89f4013f9b251637423ffe9ef9de0b1ae"
+    }
+  }
+}
